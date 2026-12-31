@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Gerauerhof-App
  * Description: Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen. Läuft unter einer eigenen Adresse dieser Website, mit eigener Anmeldung.
- * Version: 1.0.4
+ * Version: 1.0.5
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Update URI: https://github.com/danielschuster1-prog/gerauerhof
  */
 if (!defined('ABSPATH')) exit;
 
-define('HOF_VERSION', '1.0.4');
+define('HOF_VERSION', '1.0.5');
 define('HOF_WEB', 'web-' . HOF_VERSION); // der Ordnername wechselt je Version, damit kein Zwischenspeicher alte Teile mischt
 require_once __DIR__ . '/server.php';
 require_once __DIR__ . '/updater.php';
@@ -22,15 +22,19 @@ function hof_einrichten() {
     global $wpdb;
     $c = 'ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin';
     $p = $wpdb->prefix . 'hof_';
-    $wpdb->query("CREATE TABLE IF NOT EXISTS {$p}benutzer (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(40) NOT NULL, klein VARCHAR(80) NOT NULL UNIQUE, hash VARCHAR(255) NOT NULL, admin TINYINT NOT NULL DEFAULT 0, aktiv TINYINT NOT NULL DEFAULT 1) $c");
+    $wpdb->query("CREATE TABLE IF NOT EXISTS {$p}benutzer (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(40) NOT NULL, klein VARCHAR(80) NOT NULL UNIQUE, email VARCHAR(190) NULL, hash VARCHAR(255) NOT NULL, admin TINYINT NOT NULL DEFAULT 0, lesen TINYINT NOT NULL DEFAULT 0, aktiv TINYINT NOT NULL DEFAULT 1, UNIQUE KEY email (email)) $c");
     $wpdb->query("CREATE TABLE IF NOT EXISTS {$p}sitzung (hash CHAR(64) NOT NULL PRIMARY KEY, uid BIGINT UNSIGNED NOT NULL, ablauf BIGINT NOT NULL) $c");
     $wpdb->query("CREATE TABLE IF NOT EXISTS {$p}daten (id VARCHAR(120) NOT NULL PRIMARY KEY, t VARCHAR(20) NOT NULL, data LONGTEXT NOT NULL, zeit LONGTEXT NOT NULL, del TINYINT NOT NULL DEFAULT 0, rev BIGINT NOT NULL, von VARCHAR(40), KEY rev (rev)) $c");
     $wpdb->query("CREATE TABLE IF NOT EXISTS {$p}datei (id VARCHAR(120) NOT NULL PRIMARY KEY, name VARCHAR(200) NOT NULL, art VARCHAR(20) NOT NULL, von VARCHAR(40)) $c");
     // Dateien liegen in Stücken in der Datenbank: nicht über eine Webadresse erreichbar und in jeder Datenbanksicherung enthalten
     $wpdb->query("CREATE TABLE IF NOT EXISTS {$p}stueck (id VARCHAR(120) NOT NULL, nr INT NOT NULL, inhalt MEDIUMBLOB NOT NULL, PRIMARY KEY (id, nr)) $c");
-    foreach (['benutzer', 'sitzung', 'daten', 'datei', 'stueck'] as $t) {
+    $wpdb->query("CREATE TABLE IF NOT EXISTS {$p}reset (hash CHAR(64) NOT NULL PRIMARY KEY, uid BIGINT UNSIGNED NOT NULL, ablauf BIGINT NOT NULL) $c");
+    foreach (['benutzer', 'sitzung', 'daten', 'datei', 'stueck', 'reset'] as $t) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($p . $t))) !== $p . $t) return; // nächster Aufruf versucht es wieder
     }
+    $spalten = $wpdb->get_col("SHOW COLUMNS FROM {$p}benutzer");
+    if ($spalten && !in_array('email', $spalten, true)) $wpdb->query("ALTER TABLE {$p}benutzer ADD email VARCHAR(190) NULL, ADD UNIQUE KEY email (email)");
+    if ($spalten && !in_array('lesen', $spalten, true)) $wpdb->query("ALTER TABLE {$p}benutzer ADD lesen TINYINT NOT NULL DEFAULT 0");
     if (!get_option('hof_code') && !(int) $wpdb->get_var("SELECT COUNT(*) FROM {$p}benutzer")) update_option('hof_code', sprintf('%08d', random_int(0, 99999999)), false);
     update_option('hof_version', HOF_VERSION);
 }
