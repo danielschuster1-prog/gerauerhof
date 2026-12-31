@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+- Kennwort vergessen per E-Mail: einmaliger Link, neues Kennwort setzen.
+- Benutzerverwaltung: E-Mail-Adresse je Zugang (eindeutig, geprüft); Pflicht für Admin und normale Benutzer.
+- Nur-Lesen-Zugang: sieht Bestand, Sauen, Hygiene und Flächen, nicht den Kalender; ohne E-Mail, ohne „Kennwort vergessen“, ohne Änderungen.
+
 ## 1.0.4
 
 - App-Symbol auf dem Home-Bildschirm: weißes Quadrat mit dem schwarzen Gerauerhof-Logo (statt gelbem G auf Rosa).

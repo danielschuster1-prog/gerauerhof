@@ -3,7 +3,7 @@ Contributors: gerauerhof
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 
 Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen.
 
@@ -11,7 +11,7 @@ Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen.
 
 1. In WordPress unter Plugins, Plugin hinzufügen, Plugin hochladen die ZIP-Datei auswählen, installieren und aktivieren.
 2. Links im Menü "Gerauerhof-App" öffnen. Dort stehen die Adresse der App und der Einrichtungscode.
-3. Die App öffnen, den Code eingeben und den ersten Zugang anlegen.
+3. Die App öffnen, den Code eingeben und den ersten Zugang anlegen (Name, E-Mail, Kennwort).
 4. Weitere Zugänge in der App unter Einstellungen, Benutzer anlegen.
 
 Die Website braucht HTTPS und sprechende Links (Einstellungen, Permalinks, nicht "Einfach").
@@ -34,6 +34,11 @@ Ohne GitHub geht weiter der manuelle Weg: neue ZIP hochladen und „Aktuelle Ver
 Alle Einträge und Dateien liegen in der Datenbank der Website, in Tabellen mit "hof_" im Namen. Beim Deaktivieren oder Löschen des Plugins bleiben sie erhalten. Die Datenbank regelmäßig sichern.
 
 == Changelog ==
+
+= 1.0.5 =
+* Kennwort vergessen per E-Mail (einmaliger Link, neues Kennwort).
+* Benutzerverwaltung: E-Mail-Adresse je Zugang (Pflicht außer Nur-Lesen).
+* Nur-Lesen-Zugang: kein Kalender, keine Änderungen, ohne E-Mail.
 
 = 1.0.4 =
 * App-Symbol (Home-Bildschirm): weißes Quadrat, schwarzes Gerauerhof-Logo.

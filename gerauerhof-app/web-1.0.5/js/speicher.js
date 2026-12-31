@@ -15,12 +15,13 @@ export const db = {
   all: t => { if (nachTyp.v !== v) { nachTyp.v = v; nachTyp.m = new Map(); for (const r of sicht.values()) nachTyp.m.has(r.t) ? nachTyp.m.get(r.t).push(r) : nachTyp.m.set(r.t, [r]); } return (nachTyp.m.get(t) || []).slice(); },
   version: () => v,
   put: r => {
+    if (lage.ich?.lesen) throw new Error('Dieser Zugang darf nur lesen.');
     const alt = sicht.get(r.id), t = r.t || alt?.t, patch = {};
     for (const [k, w] of Object.entries(r)) if (k !== 'id' && k !== 't' && w !== undefined && JSON.stringify(w) !== JSON.stringify(alt?.[k])) patch[k] = w;
     if (!alt) { if (lage.ich) patch.wer = lage.ich.name; if (db.beispiel) patch.bsp = true; } else if (!Object.keys(patch).length) return;
     schreibe({ id: r.id, t, patch });
   },
-  del: id => { const r = sicht.get(id); if (r) schreibe({ id, t: r.t, del: 1 }); },
+  del: id => { if (lage.ich?.lesen) throw new Error('Dieser Zugang darf nur lesen.'); const r = sicht.get(id); if (r) schreibe({ id, t: r.t, del: 1 }); },
   beispiel: false,
 };
 function schreibe(o) { o.ts = letzte = Math.max(Date.now(), letzte + 1); ops.push(o); neuSehen(o.id); melde(); if (lage.art === 'claude') claudeSchreiben(o.id); else { idb('ops', 'readwrite', s => s.put(o, o.ts)).catch(() => { lage.fehler = 'Dieses Gerät kann nichts zwischenspeichern.'; }); planen(300); } }
@@ -44,8 +45,10 @@ let uhr, laeuft = false; const planen = ms => { if (lage.art !== 'server') retur
 export async function abgleichen() {
   if (laeuft || lage.art !== 'server' || !lage.ich) return; laeuft = true; let naechste = 2e4;
   try {
-    for (const k of await idb('blob', 'readonly', s => s.getAllKeys())) { const b = await idb('blob', 'readonly', s => s.get(k)); if (b.hoch) continue; const hoch = method => fetch('api/datei/' + k, { method, headers: { 'X-Hof': '1', 'X-Methode': 'PUT', 'X-Name': encodeURIComponent(b.name) }, body: b.blob }); let r = await hoch('PUT'); if ([403, 404, 405, 501].includes(r.status)) r = await hoch('POST'); if (r.status === 401) throw Object.assign(new Error(), { status: 401 }); if (r.ok) await idb('blob', 'readwrite', s => s.put({ ...b, hoch: 1 }, k)); }
-    const teil = ops.slice(0, 500), r = await api('abgleich', { seit, jetzt: Date.now(), ops: teil });
+    if (!lage.ich.lesen) {
+      for (const k of await idb('blob', 'readonly', s => s.getAllKeys())) { const b = await idb('blob', 'readonly', s => s.get(k)); if (b.hoch) continue; const hoch = method => fetch('api/datei/' + k, { method, headers: { 'X-Hof': '1', 'X-Methode': 'PUT', 'X-Name': encodeURIComponent(b.name) }, body: b.blob }); let r = await hoch('PUT'); if ([403, 404, 405, 501].includes(r.status)) r = await hoch('POST'); if (r.status === 401) throw Object.assign(new Error(), { status: 401 }); if (r.ok) await idb('blob', 'readwrite', s => s.put({ ...b, hoch: 1 }, k)); }
+    }
+    const teil = lage.ich.lesen ? [] : ops.slice(0, 500), r = await api('abgleich', { seit, jetzt: Date.now(), ops: teil });
     const weg = new Set(teil), ids = new Set(teil.map(o => o.id)); ops = ops.filter(o => !weg.has(o));
     for (const x of r.recs) { basis.set(x.id, { ...x.d, id: x.id, t: x.t, ...(x.del ? { del: 1 } : {}) }); ids.add(x.id); }
     seit = r.rev; ids.forEach(neuSehen);
