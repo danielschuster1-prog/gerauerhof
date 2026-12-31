@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Gerauerhof-App
  * Description: Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen. Läuft unter einer eigenen Adresse dieser Website, mit eigener Anmeldung.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Update URI: https://github.com/danielschuster1-prog/gerauerhof
  */
 if (!defined('ABSPATH')) exit;
 
-define('HOF_VERSION', '1.0.1');
+define('HOF_VERSION', '1.0.2');
 define('HOF_WEB', 'web-' . HOF_VERSION); // der Ordnername wechselt je Version, damit kein Zwischenspeicher alte Teile mischt
 require_once __DIR__ . '/server.php';
 require_once __DIR__ . '/updater.php';
@@ -68,7 +68,7 @@ function hof_adminseite() {
         else { update_option('hof_pfad', $neu); $meldung = 'Gespeichert.'; }
     }
     $code = get_option('hof_code'); $url = hof_adresse();
-    echo '<div class="wrap"><h1>Gerauerhof-App</h1>';
+    echo '<div class="wrap"><h1>Gerauerhof-App</h1><p>Plugin-Version ' . esc_html(HOF_VERSION) . '</p>';
     if ($meldung) echo '<div class="notice notice-info"><p>' . esc_html($meldung) . '</p></div>';
     if (!get_option('permalink_structure')) echo '<div class="notice notice-error"><p>Die App braucht sprechende Links. Wähle unter <a href="' . esc_url(admin_url('options-permalink.php')) . '">Einstellungen, Permalinks</a> zum Beispiel „Beitragsname“ aus und speichere.</p></div>';
     if (strpos($url, 'https://') !== 0) echo '<div class="notice notice-warning"><p>Deine Website läuft ohne HTTPS. Ohne HTTPS werden Kennwörter ungeschützt übertragen, und die App funktioniert nicht ohne Netz.</p></div>';
