@@ -12,6 +12,8 @@ Das Plugin liegt im Ordner [`gerauerhof-app/`](gerauerhof-app/). Installiert wir
 
 Voraussetzung: HTTPS und sprechende Permalinks.
 
+In der App: **Einstellungen → App auf diesem Gerät**, oder die Hinweisleiste. Chrome und Edge zeigen den Installationsdialog; auf dem iPhone erklärt die App die Schritte für „Zum Home-Bildschirm“ in Safari.
+
 ## Updates
 
 Ab 1.0.1 prüft das Plugin selbst GitHub-Releases. WordPress zeigt dann unter Plugins eine neue Version an.

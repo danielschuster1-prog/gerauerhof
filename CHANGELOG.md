@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- App aufs Gerät legen: Knopf in den Einstellungen und Hinweisleiste (Chrome/Edge-Installationsdialog, auf dem iPhone Anleitung für Zum Home-Bildschirm).
+- Darstellung auf dem Handy: Kopfzeile und Navigation laufen nicht mehr über, Dialoge und Formulare passen in den Bildschirm, Tippen trifft die Knöpfe zuverlässiger.
+
 ## 1.0.2
 
 - Testupdate für GitHub-Plugin-Updates.

@@ -3,7 +3,7 @@ Contributors: gerauerhof
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 
 Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen.
 
@@ -34,6 +34,10 @@ Ohne GitHub geht weiter der manuelle Weg: neue ZIP hochladen und „Aktuelle Ver
 Alle Einträge und Dateien liegen in der Datenbank der Website, in Tabellen mit "hof_" im Namen. Beim Deaktivieren oder Löschen des Plugins bleiben sie erhalten. Die Datenbank regelmäßig sichern.
 
 == Changelog ==
+
+= 1.0.3 =
+* Als App installieren: Knopf in den Einstellungen, Hinweisleiste, iPhone-Anleitung für Zum Home-Bildschirm.
+* Darstellung auf dem Handy nachgebessert (Kopfzeile, Navigation, Dialoge, Tippen).
 
 = 1.0.2 =
 * Testupdate für GitHub-Plugin-Updates. Admin zeigt die Plugin-Version.

@@ -9,6 +9,39 @@ export const saugHinweis = l => l.map(x => `<div class="warn" style="margin-top:
 export const zs = s => `<b class="zs">${esc(zsName(s))}</b>`;
 export const knopf = (a, l, x = '', k = '') => `<button type="button" class="${k}" data-a="${a}" data-x="${esc(x)}">${esc(l)}</button>`;
 
+const INSTALL_WEG = 'hof_install_weg';
+export const istApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const istIosGeraet = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let deferredInstall = null;
+const installH = [];
+export const beiInstallAenderung = fn => { installH.push(fn); };
+export const kannInstallieren = () => !!deferredInstall;
+export const installWeggelegt = () => { try { return !!localStorage.getItem(INSTALL_WEG); } catch { return false; } };
+export const installWeglegen = () => { try { localStorage.setItem(INSTALL_WEG, '1'); } catch { /* merkt nur, ob der Hinweis weg soll */ } };
+export const installLeisteZeigen = () => !istApp() && !installWeggelegt() && (kannInstallieren() || istIosGeraet());
+export async function appInstallieren() {
+  if (!deferredInstall) return 'kein';
+  deferredInstall.prompt();
+  const { outcome } = await deferredInstall.userChoice;
+  deferredInstall = null;
+  if (outcome === 'accepted') installWeglegen();
+  installH.forEach(f => f());
+  return outcome;
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; installH.forEach(f => f()); });
+addEventListener('appinstalled', () => { deferredInstall = null; installWeglegen(); installH.forEach(f => f()); });
+const iosTeilen = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>';
+export const iosAnleitung = () => `<div class="iosweg"><p>Auf dem iPhone und iPad legt Safari die App auf den Home-Bildschirm. Danach öffnet sie sich ohne Browser-Leiste, auch ohne Netz.</p><ol><li>Tippe unten auf <b>Teilen</b> ${iosTeilen} (Quadrat mit Pfeil nach oben).</li><li>Scrolle in der Liste und wähle <b>Zum Home-Bildschirm</b>.</li><li>Tippe auf <b>Hinzufügen</b>.</li></ol><p class="hilfe">In Chrome auf dem iPhone geht das nicht. Bitte die Seite in Safari öffnen.</p></div>`;
+export const chromeAnleitung = () => `<div class="iosweg"><p>In Chrome oder Edge auf dem Handy: das Menü mit den drei Punkten öffnen und <b>App installieren</b> bzw. <b>Zum Startbildschirm hinzufügen</b> wählen.</p><p class="hilfe">Am Computer erscheint der Installieren-Knopf in der Adresszeile, sobald der Browser die App anbieten kann. Die Website muss über HTTPS laufen.</p></div>`;
+export const installKnopfText = () => kannInstallieren() ? 'Als App installieren' : istIosGeraet() ? 'So geht’s auf dem iPhone' : 'Anleitung';
+export const installLeisteHtml = () => `<div id="install" class="install"${installLeisteZeigen() ? '' : ' hidden'}><p>Lege die App auf den Home-Bildschirm. Dann geht sie ohne Browser-Leiste auf — auch ohne Netz.</p><div class="zeile">${knopf('appInstall', installKnopfText(), '', 'haupt')}${knopf('installWeg', 'Jetzt nicht', '', 'still')}</div></div>`;
+export const installEinstellungenHtml = () => {
+  if (istApp()) return '<p>Die App läuft auf diesem Gerät ohne Browser-Leiste.</p>';
+  if (kannInstallieren()) return `<p class="hilfe">Der Browser kann die App jetzt auf diesem Gerät ablegen.</p><div class="zeile">${knopf('appInstall', 'Als App installieren', '', 'haupt')}</div>`;
+  if (istIosGeraet()) return `${iosAnleitung()}<div class="zeile">${knopf('appInstall', 'Schritte noch einmal zeigen')}</div>`;
+  return `${chromeAnleitung()}<div class="zeile">${knopf('appInstall', 'Anleitung zeigen')}</div>`;
+};
+
 const offen = [];
 // inhalt() zeichnet das Fenster; live() füllt nur Summenfelder nach, damit Eingaben den Fokus behalten
 export function fenster({ titel, inhalt, live, breit, beiZu }) {
