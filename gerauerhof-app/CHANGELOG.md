@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+
+- App-Symbol auf dem Home-Bildschirm: weißes Quadrat mit dem schwarzen Gerauerhof-Logo (statt gelbem G auf Rosa).
+
 ## 1.0.3
 
 - App aufs Gerät legen: Knopf in den Einstellungen und Hinweisleiste (Chrome/Edge-Installationsdialog, auf dem iPhone Anleitung für Zum Home-Bildschirm).
