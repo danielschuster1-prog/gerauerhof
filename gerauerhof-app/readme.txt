@@ -1,0 +1,43 @@
+=== Gerauerhof-App ===
+Contributors: gerauerhof
+Requires at least: 6.0
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 1.0.1
+
+Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen.
+
+== Installation ==
+
+1. In WordPress unter Plugins, Plugin hinzufügen, Plugin hochladen die ZIP-Datei auswählen, installieren und aktivieren.
+2. Links im Menü "Gerauerhof-App" öffnen. Dort stehen die Adresse der App und der Einrichtungscode.
+3. Die App öffnen, den Code eingeben und den ersten Zugang anlegen.
+4. Weitere Zugänge in der App unter Einstellungen, Benutzer anlegen.
+
+Die Website braucht HTTPS und sprechende Links (Einstellungen, Permalinks, nicht "Einfach").
+
+== Aktualisieren ==
+
+Ab Version 1.0.1 prüft das Plugin GitHub-Releases des eingestellten Repositories (Voreinstellung: danielschuster1-prog/gerauerhof). Unter Plugins erscheint dann „Aktualisieren“, wie bei anderen Plugins.
+
+Voraussetzungen:
+
+* Ein GitHub-Release, dessen Version höher ist als die installierte.
+* Als Datei am Release eine ZIP, im Inneren der Ordner gerauerhof-app/.
+
+Öffentliches Repository: kein Token nötig. Privates Repository: unter Gerauerhof-App ein Personal Access Token eintragen (nur Lesen, nur dieses Repo). Das Token wird ohne Autoload gespeichert und nie in der App angezeigt.
+
+Ohne GitHub geht weiter der manuelle Weg: neue ZIP hochladen und „Aktuelle Version durch die hochgeladene ersetzen“ wählen. Die Daten bleiben erhalten.
+
+== Daten ==
+
+Alle Einträge und Dateien liegen in der Datenbank der Website, in Tabellen mit "hof_" im Namen. Beim Deaktivieren oder Löschen des Plugins bleiben sie erhalten. Die Datenbank regelmäßig sichern.
+
+== Changelog ==
+
+= 1.0.1 =
+* Updates über GitHub-Releases (Plugin Update Checker).
+* In den Plugin-Einstellungen: GitHub-Besitzer, Repository, optionales Zugangstoken für private Repos.
+
+= 1.0.0 =
+* Erste Version.

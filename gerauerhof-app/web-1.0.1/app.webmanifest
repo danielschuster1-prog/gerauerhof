@@ -1,0 +1,1 @@
+{"name":"Gerauerhof-App","short_name":"Gerauerhof","lang":"de","start_url":"./","scope":"./","display":"standalone","background_color":"#fbdfe0","theme_color":"#8f1d3f","icons":[{"src":"symbol.svg","sizes":"any","type":"image/svg+xml"},{"src":"symbol.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
