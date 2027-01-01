@@ -124,6 +124,18 @@ export function hofErsetzen(daten) {
   for (const r of alleDaten()) if (ids.has(r.id) || (typen.has(r.t) && !grund.has(r.id))) db.del(r.id);
   for (const r of daten) db.put(r);
 }
+// Hofbestand löschen: Gruppen, Sauen, Bestandsregister. Dateien (Lieferscheine, Verträge) auf dem Gerät und auf dem Server.
+// Anmeldungen und Sitzungen liegen in anderen Tabellen und bleiben.
+export const HOF_LOESCHEN = ['gruppe', 'zyklus', 'sau', 'wurf', 'bewegung', 'tiergruppe', 'versetzt', 'planerl'];
+export async function hofLeeren() {
+  for (const r of alleDaten()) if (HOF_LOESCHEN.includes(r.t)) db.del(r.id);
+  for (const r of alleDaten()) {
+    if (r.schein) db.put({ id: r.id, schein: null });
+    if (r.t === 'flaeche' && r.pacht?.pdf) db.put({ id: r.id, pacht: { ...r.pacht, pdf: null } });
+  }
+  try { await idb('blob', 'readwrite', s => s.clear()); } catch { /* z. B. privates Fenster */ }
+  if (lage.art === 'server' && lage.ich && !lage.ich.lesen) await api('dateien-leeren', {});
+}
 
 // Logo: Hintergrund wegnehmen, Rand abschneiden. Übrig bleibt nur die Form, eingefärbt wird sie in der Oberfläche
 export async function logoBereiten(datei) {
