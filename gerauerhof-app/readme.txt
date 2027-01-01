@@ -3,7 +3,7 @@ Contributors: gerauerhof
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.1.0
 
 Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen.
 
@@ -34,6 +34,10 @@ Ohne GitHub geht weiter der manuelle Weg: neue ZIP hochladen und „Aktuelle Ver
 Alle Einträge und Dateien liegen in der Datenbank der Website, in Tabellen mit "hof_" im Namen. Beim Deaktivieren oder Löschen des Plugins bleiben sie erhalten. Die Datenbank regelmäßig sichern.
 
 == Changelog ==
+
+= 1.1.0 =
+* Sicherung einlesen ersetzt den Hofbestand (Anmeldungen und Sitzungen bleiben). Bestätigung auf Deutsch.
+* Vergangene Würfe ohne Sauengruppe erzeugen keine Saugferkel im Register.
 
 = 1.0.9 =
 * Freie ZS-Nummern unter einer leeren ZS-Nr. anzeigen (Bereiche wie 134-163). Spanne in den Einstellungen.

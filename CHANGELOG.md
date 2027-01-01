@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Sicherung einlesen ersetzt den Hofbestand. Einträge, die nicht in der Datei stehen, werden gelöscht. Anmeldungen und Sitzungen bleiben. Vorher erscheint eine Bestätigung auf Deutsch.
+- Vergangene Würfe ohne Sauengruppe erzeugen keine Saugferkel im Bestandsregister.
+
 ## 1.0.9
 
 - Freie ZS-Nummern unter einer leeren ZS-Nr. bei der Sau, als Bereiche (134-163, 532-597). Spanne in den Einstellungen, Vorgabe 100–800.
