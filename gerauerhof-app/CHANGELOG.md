@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Behandlungs- und Impfplan: entfernte Punkte (mit Frist in Tagen) wiederherstellen; Tage sind Pflicht. Keine Hofdaten und kein Gruppenabstand.
+
 ## 1.0.5
 
 - Kennwort vergessen per E-Mail: einmaliger Link, neues Kennwort setzen.
