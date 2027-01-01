@@ -127,6 +127,7 @@ export function fach(db) {
   const automatisch = () => {
     const erg = [], manuell = gemeldet();
     for (const z of all('zyklus')) {
+      if (!z.gruppeId || !get(z.gruppeId)) continue;
       const s = wurfSummen(z), d = ersteAbferkelung(z); if (!s.lebend || !d) continue;
       const pos = { stall: z.stallId || 's1', bucht: '' }, g = fgId(z), name = get(z.gruppeId)?.name || '';
       const b = (k, x) => erg.push({ id: `auto_${k}_${z.id}`, t: 'bewegung', auto: true, zyklusId: z.id, gruppe: g, kat: 'Saugferkel', von: pos, nach: pos, ...x });
@@ -280,7 +281,8 @@ export function fach(db) {
     const e = [];
     const rein = x => { if (x.datum && x.datum >= von && x.datum <= bis) e.push(x); };
     const ausZyklus = (z, t, vorschau) => {
-      const g = get(z.gruppeId), w = vorschau ? [] : wuerfe(z.id), er = vorschau ? {} : erledigt(z);
+      const g = get(z.gruppeId); if (!g) return;
+      const w = vorschau ? [] : wuerfe(z.id), er = vorschau ? {} : erledigt(z);
       const r = (typ, feld, titel, datum, erledigt) => rein({ key: `${z.id}_${typ}`, typ, feld, titel: `${titel} ${g.name}`, datum, erledigt: !!erledigt, zyklusId: z.id, gruppeId: g.id, vorschau });
       r('bes1', 'bes1Dat', '1. Besamung', t.bes1, er.bes1);
       r('bes2', 'bes2Dat', '2. Besamung', t.bes2, er.bes2);

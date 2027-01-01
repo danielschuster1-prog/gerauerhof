@@ -117,6 +117,13 @@ export async function sichern(name, daten, typ) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
 }
 export const alleDaten = () => [...new Set([...basis.keys(), ...ops.map(o => o.id)])].map(gespeichert).filter(r => r && !r.del);
+// Sicherung einlesen: Hofbestand ersetzen. Typen, die in der Datei vorkommen, werden vollständig durch die Datei ersetzt.
+// Anmeldungen und Sitzungen liegen nicht in diesen Einträgen und bleiben.
+export function hofErsetzen(daten) {
+  const ids = new Set(daten.map(r => r.id)), typen = new Set(daten.map(r => r.t));
+  for (const r of alleDaten()) if (ids.has(r.id) || (typen.has(r.t) && !grund.has(r.id))) db.del(r.id);
+  for (const r of daten) db.put(r);
+}
 
 // Logo: Hintergrund wegnehmen, Rand abschneiden. Übrig bleibt nur die Form, eingefärbt wird sie in der Oberfläche
 export async function logoBereiten(datei) {
