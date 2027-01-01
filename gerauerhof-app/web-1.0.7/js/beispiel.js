@@ -31,7 +31,7 @@ export function beispiel() {
       if (alt) { const x = vorzyklus(g, ids, vor, start, a, k); if (a === 2) gr = x; }
       const zy = F.aktuell(g), w = (i, x) => db.put({ id: `w_${zy.id}_${ids[i]}`, t: 'wurf', zyklusId: zy.id, sauId: ids[i], ...x });
       ids.forEach((_, i) => w(i, { besamt1: plus(start, 4), besamt2: plus(start, 5) }));
-      if (a !== 3) ids.forEach((_, i) => w(i, { scan: i === 4 && a === 2 ? 'nicht' : i === 8 && a === 2 ? 'verworfen' : 'traechtig' }));
+      if (a !== 3) ids.forEach((_, i) => { const scan = i === 4 && a === 2 ? 'nicht' : i === 8 && a === 2 ? 'verworfen' : 'traechtig'; w(i, { scan, ...(scan === 'verworfen' ? { scanDatum: plus(start, 40) } : {}) }); });
       if (a === 3) db.put({ id: neuId('t'), t: 'termin', art: 'scan', gruppeId: g, zyklusId: zy.id, datum: H });
       if (a === 0) abferkeln(ids, 's1', plus(start, 112)); else if (a === 1) { A.sauenUmstallen(ids.slice(0, 13), 's2', '', plus(start, 112)); A.sauenUmstallen(ids.slice(13), 's3', '', plus(start, 112)); } else if (a === 2 && !mast7) A.sauenUmstallen(ids, 's7', '', plus(start, 35));
       if (a === 0) { ids.forEach((_, i) => w(i, { abferkelDatum: plus(start, 118 + i % 3), lebend: 12 + z(a, i) % 4, tot: i % 3 ? 0 : 1, mumien: i === 6 ? 1 : 0, abgesetzt: 11 + z(a, i) % 4 - (i % 4 === 0 ? 1 : 0) })); const tot = F.saugAbgleich(zy).rest; if (tot > 0) A.tiereAbgang({ platz: { kat: 'Saugferkel', gruppe: F.fgId(zy), stall: 's1', bucht: '' }, art: 'Verendung', anzahl: tot, datum: plus(H, -15) }); A.absetzen(db.get(zy.id), plus(H, -4), 's6'); }

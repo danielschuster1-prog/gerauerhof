@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- Beim Eintragen von Verworfen ein Datum angeben (Scan-Fenster und in der Tabelle). Das Datum steht bei der Sau und im Excel.
+
 ## 1.0.6
 
 - Behandlungs- und Impfplan: entfernte Punkte (mit Frist in Tagen) wiederherstellen; Tage sind Pflicht. Keine Hofdaten und kein Gruppenabstand.
