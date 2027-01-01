@@ -30,9 +30,9 @@ ${metzger.length ? `<div class="chips" style="margin:12px 0">${metzger.map(chip)
 const chip = s => `<button type="button" class="zs" data-a="sau" data-x="${esc(s.id)}" title="${esc(s.typ)}${s.status !== 'aktiv' ? ', ' + esc(s.status) : ''}"${s.status !== 'aktiv' ? ' style="opacity:.5"' : ''}>${esc(zsName(s))}${s.typ === 'Eber' ? ' E' : ''}</button>`;
 const kurzD = d => d ? dat(d).replace(/\d\d(\d\d)$/, '$1') : '–';
 const SCAN = [['traechtig', 'trächtig'], ['nicht', 'nicht trächtig'], ['verworfen', 'verworfen']], leer = w => w.scan === 'nicht' || w.scan === 'verworfen'; // verworfen = verferkelt
-const scanName = w => SCAN.find(x => x[0] === w.scan)?.[1] || '', scanText = w => w.scan ? `<span class="${leer(w) ? 'schlecht' : 'gut'}">${scanName(w)}</span>` : '–';
+const scanName = w => SCAN.find(x => x[0] === w.scan)?.[1] || '', scanText = w => w.scan ? `<span class="${leer(w) ? 'schlecht' : 'gut'}">${scanName(w)}${w.scan === 'verworfen' && w.scanDatum ? ` am ${dat(w.scanDatum)}` : ''}</span>` : '–';
 // Der Scanner kann sich irren: bis zum Absetzen lässt sich der Befund in der Gruppe jederzeit ändern
-const scanWahl = (z, s, w) => `<select id="f_sc_${esc(s.id)}" class="${w.scan ? leer(w) ? 'schlecht' : 'gut' : ''}" data-c="scanWert" data-x="${esc(z.id)}|${esc(s.id)}" aria-label="Trächtig ZS ${esc(s.zs)}"><option value="">–</option>${SCAN.map(([v, t]) => `<option value="${v}"${w.scan === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+const scanWahl = (z, s, w) => `<select id="f_sc_${esc(s.id)}" class="${w.scan ? leer(w) ? 'schlecht' : 'gut' : ''}" data-c="scanWert" data-x="${esc(z.id)}|${esc(s.id)}" aria-label="Trächtig ZS ${esc(s.zs)}"><option value="">–</option>${SCAN.map(([v, t]) => `<option value="${v}"${w.scan === v ? ' selected' : ''}>${t}</option>`).join('')}</select>${w.scan === 'verworfen' ? `<input type="date" id="f_vd_${esc(s.id)}" data-c="verworfenDatum" data-x="${esc(z.id)}|${esc(s.id)}" value="${esc(w.scanDatum || '')}" aria-label="Verworfen am ZS ${esc(s.zs)}">` : ''}`;
 const wert = (v, k = 0) => v == null ? '–' : zahl(v, k);
 const verend = w => F.verendet(w);
 // Lebend bei versetzten Ferkeln: bewusst als Rechnung, nicht als Ergebnis. Rot abgegeben, grün dazugesetzt.
@@ -142,13 +142,23 @@ akt.besamung = zid => {
 };
 // Sind alle Sauen eingetragen, ist der geplante Scan-Termin erledigt
 const scanFertig = zid => { const l = aktive(db.get(zid)); if (l.length && l.every(s => F.wurf(zid, s.id).scan)) for (const t of db.all('termin')) if (t.art === 'scan' && t.zyklusId === zid && !t.erledigt && t.datum <= heute()) db.put({ id: t.id, erledigt: true }); };
-const scanSetz = (zid, sid, v) => { db.put({ id: `w_${zid}_${sid}`, t: 'wurf', zyklusId: zid, sauId: sid, scan: v, scanDatum: v ? heute() : null }); scanFertig(zid); };
-akt.scanWert = (x, el) => { const [zid, sid] = x.split('|'), w = F.wurf(zid, sid), v = el.value || null; if (w.lebend != null && v !== 'traechtig' && v) { el.value = w.scan || ''; return meldung('Bei dieser Sau ist schon ein Wurf eingetragen. Lösche zuerst die Ferkelzahlen.', true); } scanSetz(zid, sid, v); };
+const scanSetz = (zid, sid, v, datum) => {
+  if (v === 'verworfen' && (!istDatum(datum) || datum > heute())) { meldung('Bitte ein Datum bis heute wählen.', true); return false; }
+  db.put({ id: `w_${zid}_${sid}`, t: 'wurf', zyklusId: zid, sauId: sid, scan: v, scanDatum: v === 'verworfen' ? datum : v ? heute() : null });
+  scanFertig(zid); return true;
+};
+const verworfenForm = (zid, sid) => {
+  const s = db.get(sid), w = F.wurf(zid, sid);
+  formular({ titel: `Verworfen ZS ${zsName(s)}`, felder: [{ k: 'datum', l: 'Verworfen am', typ: 'datum', wert: w.scan === 'verworfen' && w.scanDatum ? w.scanDatum : heute(), pflicht: true, vergangen: true }], knopf: 'Eintragen', ok: f => { scanSetz(zid, sid, 'verworfen', f.datum); } });
+};
+akt.scanWert = (x, el) => { const [zid, sid] = x.split('|'), w = F.wurf(zid, sid), v = el.value || null; if (w.lebend != null && v !== 'traechtig' && v) { el.value = w.scan || ''; return meldung('Bei dieser Sau ist schon ein Wurf eingetragen. Lösche zuerst die Ferkelzahlen.', true); } if (v === 'verworfen') { el.value = w.scan || ''; return verworfenForm(zid, sid); } scanSetz(zid, sid, v); };
+akt.verworfenDatum = (x, el) => { const [zid, sid] = x.split('|'); if (!scanSetz(zid, sid, 'verworfen', el.value)) el.value = F.wurf(zid, sid).scanDatum || ''; };
 akt.scan = zid => {
-  const z = () => db.get(zid);
+  const z = () => db.get(zid), wahl = { verworfen: heute() };
   const f = fenster({ titel: `Trächtigkeits-Scan ${gName(z().gruppeId)}`, inhalt: () => { const l = aktive(z()).sort(nachZs), n = l.filter(s => leer(F.wurf(zid, s.id))), offen = l.filter(s => !F.wurf(zid, s.id).scan).length;
-    return `<p>${offen ? `${offen} von ${l.length} noch offen` : l.length ? 'Alle eingetragen' : 'In der Gruppe ist noch keine Sau.'}</p><ul class="liste scanl" style="margin-top:10px">${l.map(s => { const w = F.wurf(zid, s.id); return `<li>${zs(s)}<div class="wahl2" style="justify-content:flex-end">${SCAN.map(([v, t]) => `<button type="button" class="${w.scan === v ? 'an' : ''}" aria-pressed="${w.scan === v}" data-v="${v}" data-s="${esc(s.id)}">${t}</button>`).join('')}</div></li>`; }).join('')}</ul>${n.length ? `<div style="margin-top:14px">${knopf('_warte', `${n.length} leere Sauen ausgliedern`)}</div>` : ''}`; } });
-  f.d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) { const { s, v } = b.dataset, an = F.wurf(zid, s).scan !== v, y = f.d.scrollTop; scanSetz(zid, s, an ? v : null); f.neu(); f.d.scrollTop = y; $(`[data-s="${s}"][data-v="${v}"]`, f.d)?.focus({ preventScroll: true }); } else if (b.dataset.a === '_warte') { scanFertig(zid); A.zuordnen(aktive(z()).filter(s => leer(F.wurf(zid, s.id))).map(s => s.id), null, heute()); f.neu(); meldung('Ausgegliedert.'); } });
+    return `<p>${offen ? `${offen} von ${l.length} noch offen` : l.length ? 'Alle eingetragen' : 'In der Gruppe ist noch keine Sau.'}</p><div class="vd"><label for="vd">Verworfen am</label><input type="date" id="vd" value="${esc(wahl.verworfen)}"></div><ul class="liste scanl" style="margin-top:10px">${l.map(s => { const w = F.wurf(zid, s.id); return `<li>${zs(s)}<div class="wahl2" style="justify-content:flex-end">${SCAN.map(([v, t]) => `<button type="button" class="${w.scan === v ? 'an' : ''}" aria-pressed="${w.scan === v}" data-v="${v}" data-s="${esc(s.id)}">${t}</button>`).join('')}</div>${w.scan === 'verworfen' && w.scanDatum ? `<span class="klein" style="width:100%">am ${dat(w.scanDatum)}</span>` : ''}</li>`; }).join('')}</ul>${n.length ? `<div style="margin-top:14px">${knopf('_warte', `${n.length} leere Sauen ausgliedern`)}</div>` : ''}`; } });
+  f.d.addEventListener('change', e => { if (e.target.id === 'vd') wahl.verworfen = e.target.value; });
+  f.d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) { const { s, v } = b.dataset, an = F.wurf(zid, s).scan !== v, y = f.d.scrollTop; const ok = an && v === 'verworfen' ? scanSetz(zid, s, 'verworfen', wahl.verworfen) : scanSetz(zid, s, an ? v : null); if (!ok) return; f.neu(); f.d.scrollTop = y; $(`[data-s="${s}"][data-v="${v}"]`, f.d)?.focus({ preventScroll: true }); } else if (b.dataset.a === '_warte') { scanFertig(zid); A.zuordnen(aktive(z()).filter(s => leer(F.wurf(zid, s.id))).map(s => s.id), null, heute()); f.neu(); meldung('Ausgegliedert.'); } });
 };
 const FE = [['lebend', 'Lebend'], ['tot', 'Tot'], ['mumien', 'Mumien'], ['abgesetzt', 'Abgesetzt']];
 // Eingabe einer Ferkelzahl oder des Abferkeldatums, im Fenster und direkt in der Gruppentabelle
@@ -182,9 +192,9 @@ akt.aufzucht = zid => { const z = db.get(zid); if (!z.absErl) return meldung('Zu
 function sauenBlatt(ids, name = 'Sauen', nur) {
   const zeilen = []; for (const id of ids) { const s = db.get(id), w = nur ? [F.wurf(nur.id, id)] : db.all('wurf').filter(x => x.sauId === id && db.get(x.zyklusId)), akt_ = !nur && s.gruppeId && F.aktuell(s.gruppeId); if (akt_ && !w.some(x => x.zyklusId === akt_.id)) w.push(F.wurf(akt_.id, id));
     const kopf = [s.zs ? zsName(s) : '', s.om, s.zugang, s.typ, s.status, s.gruppeId || s.status === 'aktiv' ? platzName(s) : '', s.status === 'aktiv' ? F.stallName(s.stallId) : '', s.bucht, s.abgang];
-    if (!w.length) zeilen.push([...kopf, ...Array(16).fill(null), s.notiz]);
-    for (const x of w.sort((a, b) => (F.zTermine(db.get(b.zyklusId)).abf || '').localeCompare(F.zTermine(db.get(a.zyklusId)).abf || ''))) { const z = db.get(x.zyklusId), t = F.zTermine(z); zeilen.push([...kopf, gName(z.gruppeId), z.nr, z.start, x.besamt1, x.besamt2, scanName(x), t.abf, x.abferkelDatum, x.lebend, F.versetzt(z.id, id).diff || null, vsKlar(x), x.tot, x.mumien, x.abgesetzt, verend(x), z.absErl, s.notiz]); } }
-  return { name, kopf: ['ZS-Nr.', 'OM-Nr.', 'Im Bestand seit', 'Kategorie', 'Status', 'Gruppe aktuell', 'Stall', 'Bucht', 'Abgang', 'Gruppe im Zyklus', 'Zyklus', 'Zyklusbeginn', '1. Besamung', '2. Besamung', 'Scan', 'Abferkeltermin Gruppe', 'Abgeferkelt am', 'Lebend geboren', 'Versetzt (+/-)', 'Versetzt von/an', 'Tot geboren', 'Mumien', 'Abgesetzt', 'Verendet', 'Abgesetzt am', 'Bemerkung'], zeilen };
+    if (!w.length) zeilen.push([...kopf, ...Array(17).fill(null), s.notiz]);
+    for (const x of w.sort((a, b) => (F.zTermine(db.get(b.zyklusId)).abf || '').localeCompare(F.zTermine(db.get(a.zyklusId)).abf || ''))) { const z = db.get(x.zyklusId), t = F.zTermine(z); zeilen.push([...kopf, gName(z.gruppeId), z.nr, z.start, x.besamt1, x.besamt2, scanName(x), x.scan === 'verworfen' ? x.scanDatum : null, t.abf, x.abferkelDatum, x.lebend, F.versetzt(z.id, id).diff || null, vsKlar(x), x.tot, x.mumien, x.abgesetzt, verend(x), z.absErl, s.notiz]); } }
+  return { name, kopf: ['ZS-Nr.', 'OM-Nr.', 'Im Bestand seit', 'Kategorie', 'Status', 'Gruppe aktuell', 'Stall', 'Bucht', 'Abgang', 'Gruppe im Zyklus', 'Zyklus', 'Zyklusbeginn', '1. Besamung', '2. Besamung', 'Scan', 'Verworfen am', 'Abferkeltermin Gruppe', 'Abgeferkelt am', 'Lebend geboren', 'Versetzt (+/-)', 'Versetzt von/an', 'Tot geboren', 'Mumien', 'Abgesetzt', 'Verendet', 'Abgesetzt am', 'Bemerkung'], zeilen };
 }
 akt.exportSauenAlle = () => ausgeben('Sauen', [sauenBlatt(db.all('sau').sort(nachZs).map(s => s.id))]);
 akt.wahlExport = () => ausgeben('Sauen_Auswahl', [sauenBlatt([...zu.wahl].map(i => db.get(i)).filter(Boolean).sort(nachZs).map(s => s.id))]);
