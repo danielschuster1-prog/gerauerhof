@@ -207,6 +207,12 @@ function hof_api($weg) {
         if ($m === 'PUT') { if (hof_nurlesen($ich)) throw new Hof_Fehler(403, 'Dieser Zugang darf nur lesen.'); return hof_datei_nehmen($d[1], $ich->name); }
         if ($m === 'GET') return hof_datei_geben($d[1]);
     }
+    if ($weg === 'dateien-leeren' && $m === 'POST') {
+        if (hof_nurlesen($ich)) throw new Hof_Fehler(403, 'Dieser Zugang darf nur lesen.');
+        hof_q('DELETE FROM ' . hof_t('stueck'));
+        hof_q('DELETE FROM ' . hof_t('datei'));
+        return new stdClass;
+    }
     if (strpos($weg, 'benutzer') === 0) {
         if (!(int) $ich->admin) throw new Hof_Fehler(403, 'Nur für den Admin.');
         if ($weg === 'benutzer' && $m === 'GET') return array_map(function ($u) { return ['id' => (int) $u->id, 'name' => $u->name, 'email' => $u->email ?: '', 'admin' => (int) $u->admin, 'lesen' => (int) $u->lesen, 'aktiv' => (int) $u->aktiv]; }, hof_zeilen("SELECT id, name, email, admin, lesen, aktiv FROM $B ORDER BY klein"));

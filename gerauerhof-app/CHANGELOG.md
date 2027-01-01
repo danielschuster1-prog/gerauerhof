@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Einstellungen: Hofbestand löschen (Gruppen, Sauen, Bestandsregister und Dateien). Bestätigung auf Deutsch. Anmeldungen und Sitzungen bleiben.
+
 ## 1.1.0
 
 - Sicherung einlesen ersetzt den Hofbestand. Einträge, die nicht in der Datei stehen, werden gelöscht. Anmeldungen und Sitzungen bleiben. Vorher erscheint eine Bestätigung auf Deutsch.
