@@ -3,7 +3,7 @@ Contributors: gerauerhof
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 
 Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen.
 
@@ -34,6 +34,9 @@ Ohne GitHub geht weiter der manuelle Weg: neue ZIP hochladen und „Aktuelle Ver
 Alle Einträge und Dateien liegen in der Datenbank der Website, in Tabellen mit "hof_" im Namen. Beim Deaktivieren oder Löschen des Plugins bleiben sie erhalten. Die Datenbank regelmäßig sichern.
 
 == Changelog ==
+
+= 1.0.8 =
+* Kalender: gleiche Behandlungen einer Gruppe an einem Tag in einer Karte, ZS-Nrn. hintereinander.
 
 = 1.0.7 =
 * Beim Eintragen von Verworfen ein Datum angeben. Das Datum steht bei der Sau und im Excel.

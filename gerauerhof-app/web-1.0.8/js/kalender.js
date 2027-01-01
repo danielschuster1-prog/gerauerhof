@@ -1,8 +1,11 @@
 import { esc, heute, plus, wtag, WT, WTL, MON, dat, datK, kw, tage, neuId } from './basis.js';
 import { F, A, db, akt, zu, B, ausgeben } from './kontext.js'; import { formular, meldung, frage, knopf, $ } from './ui.js';
 
-// Bei Ferkelimpfungen und -behandlungen stehen Gruppe und Stall klein darunter, bei Baycox Gruppe und ZS (offen: jetziger Stall, erledigt: der am Tag der Behandlung)
-const evOrt = e => e.unter ? `<div class="klein">${esc(e.unter)}</div>` : e.planId ? `<div class="klein">${esc([db.get(e.gruppeId)?.name, !e.vorschau && F.ferkelOrt(e.zyklusId, e.erledigt ? e.datum : '9999-12-31')].filter(Boolean).join(' - '))}</div>` : '';
+// Ferkelbehandlungen: Gruppe und Stall klein darunter, ZS-Nrn. der Gruppe in einer Zeile
+const evOrt = e => {
+  const ort = e.unter || (e.planId ? [db.get(e.gruppeId)?.name, !e.vorschau && F.ferkelOrt(e.zyklusId, e.erledigt ? e.datum : '9999-12-31')].filter(Boolean).join(' - ') : '');
+  return `${ort ? `<div class="klein">${esc(ort)}</div>` : ''}${e.zs ? `<div class="zsreihe">${esc(e.zs)}</div>` : ''}`;
+};
 const evZeile = e => `<li class="${e.typ}"><span class="pkt${e.vorschau ? ' v' : ''}"></span><div>${e.erledigt ? `<span class="fertig">${esc(e.name || e.titel)}</span>` : esc(e.name || e.titel)}${e.vorschau ? '<div class="klein">Vorschau, berechnet aus dem laufenden Zyklus</div>' : ''}${evOrt(e)}${e.alt ? `<div class="klein">geplant für ${datK(e.datum)}</div>` : ''}</div>${e.vorschau ? '' : knopf('termin', e.erledigt ? 'Ansehen' : 'Öffnen', e.key)}</li>`;
 export function kalender() {
   const H = heute(), [j, m] = zu.monat.split('-').map(Number), eins = zu.monat + '-01', start = plus(eins, -wtag(eins));

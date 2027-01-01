@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+
+- Kalender: gleiche Behandlungen einer Gruppe an einem Tag stehen in einer Karte, mit den ZS-Nrn. hintereinander (Baycox, Eisen/Naxcel, Ohrmarken, Schwanzkupieren).
+
 ## 1.0.7
 
 - Beim Eintragen von Verworfen ein Datum angeben (Scan-Fenster und in der Tabelle). Das Datum steht bei der Sau und im Excel.
