@@ -81,6 +81,12 @@ export function fach(db) {
   };
   // Baycox: je Wurf fällig ab dem eingestellten Tag nach dem Abferkeln, bis es abgehakt ist
   const baycox = w => { const p = get('pp_baycox'); if (!p || p.aktiv === false || p.tage == null || !(w.lebend > 0) || !w.abferkelDatum) return null; const datum = plus(w.abferkelDatum, p.tage), offen = !w.baycox && !get(w.zyklusId)?.absErl; return { datum, erledigt: w.baycox || null, offen, faellig: offen && datum <= heute() }; };
+  // ZS-Nrn. hintereinander in einer Zeile, wie im Kalender auf der Karte
+  const zsReihe = ids => [...new Set(ids)].map(get).filter(s => s?.zs).sort(nachZs).map(s => s.zs).join(', ');
+  const zyklusZs = z => {
+    const geb = wuerfe(z.id).filter(x => x.lebend > 0);
+    return zsReihe((geb.length ? geb.map(x => x.sauId) : mitglieder(z).map(s => s.id)));
+  };
   // Behandlungs- und Impfplan der Ferkel eines Zyklus
   const ferkelPlan = z => { const t = zTermine(z), b = { besamung: t.bes1, abferkeln: t.abf, absetzen: t.abs, umstallung: t.faz };
     return plaene().filter(p => p.ziel === 'Ferkel' && !p.jeSau).map(p => {
@@ -265,15 +271,16 @@ export function fach(db) {
       r('abs', 'absDat', 'Absetzen', t.abs, z.absErl);
       rein({ key: `${z.id}_faz`, typ: 'faz', feld: 'fazDat', titel: `Umstallung Aufzucht: Ferkel (${g.name}${t.abf ? `, ${dat(t.abf)}` : ''})`, datum: t.faz, erledigt: !!z.fazErl, zyklusId: z.id, gruppeId: g.id, vorschau });
       const b = { besamung: t.bes1, abferkeln: t.abf, absetzen: t.abs, umstallung: t.faz };
-      // Baycox steht an dem Tag im Kalender, an dem die einzelnen Würfe dran sind
-      const bay = new Map(); for (const x of w) { const y = baycox(x); if (y && (y.offen || y.erledigt)) bay.has(y.datum) ? bay.get(y.datum).push([x, y]) : bay.set(y.datum, [[x, y]]); }
-      for (const [d, l] of bay) {
-        const offen = l.filter(([, y]) => y.offen), name = get('pp_baycox').name, zs = `ZS ${(offen.length ? offen : l).map(([x]) => get(x.sauId)).filter(Boolean).sort(nachZs).map(s => s.zs).join(', ')}`;
-        rein({ key: `${z.id}_bay_${d}`, typ: 'plan', titel: `${name} ${g.name}: ${zs}`, name, unter: `${g.name} - ${zs}`, datum: d, erledigt: !offen.length, zyklusId: z.id, gruppeId: g.id, akt: ['baycoxAlle', z.id] });
+      // Gleiche Behandlung einer Gruppe an einem Tag: eine Karte, ZS-Nrn. hintereinander
+      const bayL = []; for (const x of w) { const y = baycox(x); if (y && (y.offen || y.erledigt)) bayL.push([x, y]); }
+      if (bayL.length) {
+        const offen = bayL.filter(([, y]) => y.offen), l = offen.length ? offen : bayL, name = get('pp_baycox').name;
+        const zs = zsReihe(l.map(([x]) => x.sauId)), datum = l.map(([, y]) => y.datum).sort()[0];
+        rein({ key: `${z.id}_bay`, typ: 'plan', titel: `${name} ${g.name}`, name, unter: g.name, zs, datum, erledigt: !offen.length, zyklusId: z.id, gruppeId: g.id, akt: ['baycoxAlle', z.id] });
       }
       for (const p of plaene()) if (p.tage != null && b[p.bezug] && !p.jeSau) {
         const id = `pe_${z.id}_${p.id}`, pe = !vorschau && get(id);
-        rein({ key: id, typ: 'plan', titel: `${p.name} ${g.name}`, name: p.name, datum: pe?.erledigt || pe?.verschoben || plus(b[p.bezug], p.tage), erledigt: !!pe?.erledigt, zyklusId: z.id, gruppeId: g.id, planId: p.id, vorschau });
+        rein({ key: id, typ: 'plan', titel: `${p.name} ${g.name}`, name: p.name, zs: vorschau ? '' : zyklusZs(z), datum: pe?.erledigt || pe?.verschoben || plus(b[p.bezug], p.tage), erledigt: !!pe?.erledigt, zyklusId: z.id, gruppeId: g.id, planId: p.id, vorschau });
       }
     };
     for (const g of gruppen()) {
@@ -286,7 +293,16 @@ export function fach(db) {
     const ji = new Map(); for (const x of jungStand().offen) { const k = `${x.p.id}_${x.datum}`; ji.has(k) ? ji.get(k).push(x) : ji.set(k, [x]); }
     for (const [k, l] of ji) rein({ key: k, typ: 'plan', titel: `${l[0].p.name}: ${l.length} ${l.length === 1 ? 'Jungsau' : 'Jungsauen'}`, datum: l[0].datum, erledigt: false, akt: ['jimpfung', l[0].p.id] });
     const sm = schaedlinge(); for (const x of sm.liste) rein({ key: x.id, typ: 'plan', titel: 'Schädlingsmonitoring', datum: x.datum, erledigt: true, akt: ['monitoring', x.id] }); for (const x of sm.liste) { const bef = Object.values(x.befunde || {}).some(Boolean); if (x.bekDatum || bef) rein({ key: x.id + '_b', typ: 'plan', titel: 'Schädlingsbekämpfung', datum: x.bekDatum || plus(x.datum, 1), erledigt: !!x.bekDatum, akt: [x.bekDatum ? 'monitoring' : 'bekaempfung', x.id] }); } if (sm.naechste) rein({ key: 'schad_neu', typ: 'plan', titel: 'Schädlingsmonitoring', datum: sm.naechste, erledigt: false, akt: ['monitoring', ''] });
-    return e.sort((a, b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.titel.localeCompare(b.titel, 'de', { numeric: true }));
+    const buendel = [], ix = new Map();
+    for (const x of e) {
+      if (x.typ !== 'plan' || !x.gruppeId || !x.name || x.vorschau) { buendel.push(x); continue; }
+      const k = `${x.datum}|${x.gruppeId}|${x.name}|${x.erledigt ? 1 : 0}|${x.zyklusId || ''}`;
+      const i = ix.get(k);
+      if (i == null) { ix.set(k, buendel.length); buendel.push(x); continue; }
+      const a = buendel[i], zs = [...new Set([...(a.zs || '').split(', '), ...(x.zs || '').split(', ')].filter(Boolean))];
+      zs.sort((p, q) => p.localeCompare(q, 'de', { numeric: true })); a.zs = zs.join(', ');
+    }
+    return buendel.sort((a, b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.titel.localeCompare(b.titel, 'de', { numeric: true }));
   };
 
   // ---- Aufgaben: offene wandern durch Rechnen auf heute, nicht durch Umschreiben
