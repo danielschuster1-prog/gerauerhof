@@ -17,6 +17,23 @@ export function fach(db) {
   const zyklen = gid => (nachFeld('zyklus', 'gruppeId').get(gid) || []).slice().sort((a, b) => a.nr - b.nr);
   const aktuell = gid => zyklen(gid).at(-1);
   const sauen = () => all('sau').filter(s => s.status === 'aktiv');
+  // ZS-Spanne: in den Einstellungen, Vorgabe 100–800. Vergebene Nummern aktiver Sauen; verkaufte/verendete Nummern sind wieder frei.
+  const zsSpanne = () => {
+    const b = get('betrieb') || {};
+    const von = Number.isInteger(b.zsVon) ? b.zsVon : 100, bis = Number.isInteger(b.zsBis) ? b.zsBis : 800;
+    return von >= 1 && bis >= von ? { von, bis } : { von: 100, bis: 800 };
+  };
+  const freieZs = () => {
+    const { von, bis } = zsSpanne(), da = new Set();
+    for (const s of sauen()) { const n = Number(s.zs); if (Number.isInteger(n) && n >= von && n <= bis) da.add(n); }
+    const teile = [];
+    for (let i = von, start = null; i <= bis + 1; i++) {
+      const frei = i <= bis && !da.has(i);
+      if (frei) { if (start == null) start = i; }
+      else if (start != null) { teile.push(start === i - 1 ? String(start) : start + '-' + (i - 1)); start = null; }
+    }
+    return { von, bis, teile, text: teile.join(', ') };
+  };
   const wuerfe = zid => nachFeld('wurf', 'zyklusId').get(zid) || [];
   const wurf = (zid, sid) => get(`w_${zid}_${sid}`) || { id: `w_${zid}_${sid}`, t: 'wurf', zyklusId: zid, sauId: sid };
   // Mitglieder eines Zyklus: solange er läuft die Gruppe, dazu jede Sau, für die schon etwas eingetragen ist
@@ -337,6 +354,6 @@ export function fach(db) {
 
   const wartezeit = (datum, { gruppe, sauId }) => all('gesund').filter(x => x.frei && x.frei >= datum && x.datum <= datum && ((gruppe && x.gruppe === gruppe) || (sauId && x.sauId === sauId))).concat(sauId ? impfungenVon(sauId).filter(x => x.frei && x.frei >= datum && x.datum <= datum) : []);
 
-  return { frist, staelle, stallName, ort, gruppen, zyklen, aktuell, sauen, wuerfe, wurf, mitglieder, nachScan, zTermine, ersteAbferkelung, phase, wurfSummen, fgId, saugAbgleich, saugOffen, versetzt, verendet, erledigt, bewertung, baycox, taeglich, ferkelPlan, bimpfPlaene, jimpfPlaene, impfungenVon, bimpfStand, jungStand, schaedlinge,
+  return { frist, staelle, stallName, ort, gruppen, zyklen, aktuell, sauen, zsSpanne, freieZs, wuerfe, wurf, mitglieder, nachScan, zTermine, ersteAbferkelung, phase, wurfSummen, fgId, saugAbgleich, saugOffen, versetzt, verendet, erledigt, bewertung, baycox, taeglich, ferkelPlan, bimpfPlaene, jimpfPlaene, impfungenVon, bimpfStand, jungStand, schaedlinge,
     bewegungen, wirkung, bestand, plaetze, gruppenName, ferkelOrt, bestandGruppen, tiergruppen, registerJahr, kurz, partnerText, auswertung, plaene, termine, aufgaben, pachtAufgaben, wartezeit };
 }

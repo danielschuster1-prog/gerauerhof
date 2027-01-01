@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.9
+
+- Freie ZS-Nummern unter einer leeren ZS-Nr. bei der Sau, als Bereiche (134-163, 532-597). Spanne in den Einstellungen, Vorgabe 100–800.
+
 ## 1.0.8
 
 - Kalender: gleiche Behandlungen einer Gruppe an einem Tag stehen in einer Karte, mit den ZS-Nrn. hintereinander (Baycox, Eisen/Naxcel, Ohrmarken, Schwanzkupieren).
