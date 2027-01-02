@@ -77,6 +77,13 @@ export function aktionen(db, F) {
     del(`z_${z.gruppeId}_${z.nr + 1}`); put({ id: z.id, t: 'zyklus', absErl: null, sauen: null, jungWeg: null });
   };
 
+  // Ferkel in der FAZ: Kategorie auf Mast, Stall bleibt
+  const aufMast = ({ platz, anzahl, datum, notiz }) => {
+    if (platz.kat !== 'Ferkel bis 30 kg') throw new Error('Nur Ferkel bis 30 kg.');
+    if (get(platz.stall)?.typ !== 'Aufzucht') throw new Error('Nur in der FAZ.');
+    const ort = { stall: platz.stall, bucht: platz.bucht };
+    bew({ datum, art: 'Typwechsel', kat: 'Ferkel bis 30 kg', katNach: 'Mastschwein', anzahl, gruppe: platz.gruppe, von: ort, nach: ort, notiz });
+  };
   // Umstallung oder Kategoriewechsel gezählter Tiere
   const tiereUmstallen = ({ platz, anzahl, stall, bucht, datum, gewicht, katNach, gruppeNach, notiz }) => {
     if (platz.kat === 'Ferkel bis 30 kg' && get(stall)?.typ === 'Mast') katNach = 'Mastschwein'; // im Maststall sind es Mastschweine, das Register bucht den Wechsel
@@ -126,5 +133,5 @@ export function aktionen(db, F) {
     }
     del(b.id);
   };
-  return { besamungErledigt, versetzen, neueGruppe, bew, sauenAnlegen, zuordnen, sauenUmstallen, gruppeUmstallen, sauenAbgang, absetzen, absetzenZurueckMoeglich, absetzenZurueck, tiereUmstallen, tiereZugang, tiereAbgang, tiereVerkauf, verkaufTeile, verkaufAendern, nummerVergeben, buchungLoeschbar, buchungLoeschen };
+  return { besamungErledigt, versetzen, neueGruppe, bew, sauenAnlegen, zuordnen, sauenUmstallen, gruppeUmstallen, sauenAbgang, absetzen, absetzenZurueckMoeglich, absetzenZurueck, aufMast, tiereUmstallen, tiereZugang, tiereAbgang, tiereVerkauf, verkaufTeile, verkaufAendern, nummerVergeben, buchungLoeschbar, buchungLoeschen };
 }
