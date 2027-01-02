@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+- Einstellungen: Behandlungs- und Impfplan Ferkel; tägliche Aufgaben unter Fristen; Stallungen und Buchten unter Betrieb.
+- Hofbestand löschen nur nach Eintippen von „Löschen“.
+
 ## 1.1.1
 
 - Einstellungen: Hofbestand löschen (Gruppen, Sauen, Bestandsregister und Dateien). Bestätigung auf Deutsch. Anmeldungen und Sitzungen bleiben.

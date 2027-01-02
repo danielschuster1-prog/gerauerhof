@@ -3,7 +3,7 @@ Contributors: gerauerhof
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 
 Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen.
 
@@ -34,6 +34,10 @@ Ohne GitHub geht weiter der manuelle Weg: neue ZIP hochladen und „Aktuelle Ver
 Alle Einträge und Dateien liegen in der Datenbank der Website, in Tabellen mit "hof_" im Namen. Beim Deaktivieren oder Löschen des Plugins bleiben sie erhalten. Die Datenbank regelmäßig sichern.
 
 == Changelog ==
+
+= 1.1.2 =
+* Einstellungen: Behandlungs- und Impfplan Ferkel; tägliche Aufgaben unter Fristen; Stallungen und Buchten unter Betrieb.
+* Hofbestand löschen nur nach Eintippen von „Löschen“.
 
 = 1.1.1 =
 * Einstellungen: Hofbestand löschen (Gruppen, Sauen, Bestandsregister und Dateien). Bestätigung auf Deutsch. Anmeldungen bleiben.

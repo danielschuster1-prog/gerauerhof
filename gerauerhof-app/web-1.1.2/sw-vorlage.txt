@@ -1,5 +1,5 @@
 // Hält die App selbst auf dem Gerät vor, damit sie auch ohne Netz aufgeht. Daten liegen getrennt in IndexedDB.
-const LAGER = 'hof-wp-1.1.1';
+const LAGER = 'hof-wp-1.1.2';
 const TEILE = ['./', 'manifest', ...['symbol.svg', 'symbol.png', 'css/app.css', 'css/logo.css', 'vendor/leaflet.css', 'vendor/leaflet.js', ...['basis', 'fach', 'aktionen', 'excel', 'speicher', 'plan', 'ui', 'kontext', 'kalender', 'bestand', 'sauen', 'impfung', 'hygiene', 'flaechen', 'einstellungen', 'beispiel', 'start'].map(n => `js/${n}.js`), ...['barlow-latin-400', 'barlow-latin-600', 'barlow-latin-700', 'barlow-condensed-latin-600', 'barlow-condensed-latin-700'].map(n => `fonts/${n}-normal.woff2`)].map(n => '%TEILE%' + n)];
 self.addEventListener('install', e => e.waitUntil(caches.open(LAGER).then(c => c.addAll(TEILE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('hof-') && n !== LAGER).map(n => caches.delete(n)))).then(() => self.clients.claim())));
