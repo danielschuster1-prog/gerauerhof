@@ -2,14 +2,14 @@
 /**
  * Plugin Name: Gerauerhof-App
  * Description: Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen. Läuft unter einer eigenen Adresse dieser Website, mit eigener Anmeldung.
- * Version: 1.1.3
+ * Version: 1.1.4
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Update URI: https://github.com/danielschuster1-prog/gerauerhof
  */
 if (!defined('ABSPATH')) exit;
 
-define('HOF_VERSION', '1.1.3');
+define('HOF_VERSION', '1.1.4');
 define('HOF_WEB', 'web-' . HOF_VERSION); // der Ordnername wechselt je Version, damit kein Zwischenspeicher alte Teile mischt
 require_once __DIR__ . '/server.php';
 require_once __DIR__ . '/updater.php';

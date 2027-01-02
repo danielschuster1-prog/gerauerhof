@@ -93,7 +93,7 @@ akt.aufMast = key => {
   formular({
     titel: 'Auf Mast umstufen',
     felder: [
-      { k: 'i', typ: 'info', l: `${zahl(p0.n)} ${p0.kat}, ${F.gruppenName(p0.gruppe, p0.kat)} in ${F.ort(p0)}. Die Tiere bleiben in der FAZ. Nur die Kategorie wechselt auf Mastschwein.` },
+      { k: 'i', typ: 'info', l: `${zahl(p0.n)} ${p0.kat}, ${F.gruppenName(p0.gruppe, p0.kat)} in ${F.ort(p0)}. Die Tiere bleiben in der FAZ. Nur die Kategorie wechselt auf Mastschwein. Im Bestandsregister des Buchungsjahres erscheint „${F.kurz(p0.stall)} auf Mast“.` },
       { k: 'anzahl', l: 'Anzahl', typ: 'zahl', ganz: true, min: 1, pflicht: true, wert: p0.n },
       { k: 'datum', l: 'Datum', typ: 'datum', wert: heute(), pflicht: true, vergangen: true },
       { k: 'notiz', l: 'Bemerkung' },
@@ -105,7 +105,9 @@ akt.aufMast = key => {
       pruefe(p, w.anzahl);
       if (!fazFerkel(p)) throw new Error('Nur Ferkel in der FAZ.');
       A.aufMast({ platz: p, anzahl: w.anzahl, datum: w.datum, notiz: w.notiz || '' });
-      meldung('Auf Mast umgestuft.');
+      zu.jahr = w.datum.slice(0, 4);
+      zu.alleZ = false;
+      meldung(`Auf Mast umgestuft. Im Bestandsregister ${w.datum.slice(0, 4)}: ${F.kurz(p.stall)} auf Mast.`);
     },
   });
 };

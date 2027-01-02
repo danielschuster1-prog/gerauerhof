@@ -227,9 +227,15 @@ export function fach(db) {
       else if (b.art === 'Typwechsel') {
         if (b.katNach === 'Zuchtsau') { grund = 'Eingliederung'; bem = ''; }
         else if (b.id.startsWith('auto_abs_')) { const z = get(b.zyklusId); grund = `${kurz(b.von?.stall)} abgesetzt`; bem = `Ferkel verbleiben im Stall\n(Umstallung am ${z.fazErl ? dat(z.fazErl) : '_______'})`; }
-        else { const v = kurz(b.von?.stall), nr = [...new Set(l.map(x => zielKurz((x.nach || x.von)?.stall, x.katNach)))].sort((x, y) => x.localeCompare(y, 'de', { numeric: true })); grund = `${v || '?'} -> ${nr[0]}${nr.slice(1).map(x => '/' + x.replace(/^(AFB|FAZ) /, '')).join('')}`; bem = ''; }
+        else {
+          const v = kurz(b.von?.stall), nr = [...new Set(l.map(x => zielKurz((x.nach || x.von)?.stall, x.katNach)))].sort((x, y) => x.localeCompare(y, 'de', { numeric: true }));
+          const bleibt = l.every(x => (x.nach || x.von)?.stall === x.von?.stall);
+          if (bleibt && b.katNach === 'Mastschwein') { grund = `${v || '?'} auf Mast`; bem = 'verbleiben in der FAZ'; }
+          else { grund = `${v || '?'} -> ${nr[0]}${nr.slice(1).map(x => '/' + x.replace(/^(AFB|FAZ) /, '')).join('')}`; bem = ''; }
+        }
       } else if (b.art === 'Korrektur') bem = orte(l);
-      return { datum: b.datum, grund, om, n, bem: [bem, ...new Set(notiz)].filter(Boolean).join(' / '), ids: l.filter(x => !x.auto).map(x => x.id), auto: l.some(x => x.auto), itw: b.art === 'Verkauf' && !!b.itw, scheine: l.flatMap(x => x.schein || []).length, rang: b.art === 'Geburt' ? 0 : VERLUST.includes(b.art) ? 2 : 1 };
+      const bleibtMast = b.art === 'Typwechsel' && b.katNach === 'Mastschwein' && l.every(x => (x.nach || x.von)?.stall === x.von?.stall);
+      return { datum: b.datum, grund, om, n, bem: [...new Set([bem, ...notiz])].filter(Boolean).join(' / '), ids: l.filter(x => !x.auto).map(x => x.id), auto: l.some(x => x.auto), itw: b.art === 'Verkauf' && !!b.itw, scheine: l.flatMap(x => x.schein || []).length, rang: bleibtMast ? 4 : b.art === 'Geburt' ? 0 : VERLUST.includes(b.art) ? 2 : 1 };
     });
     for (const v of all('vermerk')) if (v.datum >= a && v.datum <= e) zeilen.push({ datum: v.datum, vermerk: v.text, ids: [v.id], rang: 3 });
     zeilen.sort((x, y) => x.datum < y.datum ? -1 : x.datum > y.datum ? 1 : x.rang - y.rang);
