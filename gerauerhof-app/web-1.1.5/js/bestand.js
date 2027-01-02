@@ -1,5 +1,6 @@
 import { esc, heute, plus, dat, zahl, summe, nachZs, KAT, EINZEL, GRUND, ABGANG, neuId, zsName, beimMetzger, artName } from './basis.js';
 import { F, A, db, akt, zu, B, ausgeben, partner, stallOpt, buchtFeld, scheinFeld, scheine } from './kontext.js';
+import { lage } from './speicher.js';
 import { formular, fenster, meldung, frage, knopf, zs, $, partnerFelder, saugHinweis } from './ui.js';
 import { plan, planBild } from './plan.js'; import { nummernFelder, nummernLesen, ferkelFristen, hauptFristen } from './sauen.js'; import { registerMappe } from './excel.js';
 
@@ -121,21 +122,43 @@ const RK = ['Saugferkel', 'Ferkel bis 30 kg', 'Mastschwein', 'Jungsau', 'Zuchtsa
 const REIHE = [['Jungsau', 'Jungsauen'], ['Zuchtsau', 'Zuchtsauen'], ['Eber', 'Eber'], ['Saugferkel', 'Saugferkel'], ['Ferkel bis 30 kg', 'Ferkel bis 30 kg'], ['Mastschwein', 'Mastschweine über 30 kg']];
 const jahre = () => { const j = new Set([heute().slice(0, 4), ...F.bewegungen().map(b => b.datum.slice(0, 4))]); return [...j].sort().reverse(); };
 const vz = (n, z) => n ? `<span class="${n < 0 ? 'schlecht' : ''}">${n > 0 && z ? '+' : ''}${zahl(n)}</span>` : '';
+const istAdmin = () => !lage.ich || !!lage.ich.admin;
 function register() {
-  const j = zu.jahr ||= heute().slice(0, 4), r = F.registerJahr(j), l = r.zeilen.slice().reverse(), voll = zu.alleZ ? l : l.slice(0, 120), sum = o => summe(KAT, k => o[k]), be = db.get('betrieb');
-  return `<div class="zeile"><label class="zeile" style="margin-right:auto">Jahr <select id="r_jahr" data-c="jahr" style="width:auto">${jahre().map(x => `<option${x === j ? ' selected' : ''}>${x}</option>`).join('')}</select></label>${knopf('vermerk', 'Vermerk eintragen')}${knopf('korrektur', 'Bestand korrigieren')}${knopf('exportRegister', 'CSV', 'csv')}${knopf('exportRegister', 'Bestandsregister als Excel', 'xlsx', 'haupt')}</div>
+  const j = zu.jahr ||= heute().slice(0, 4), roh = F.registerJahr(j), admin = istAdmin(), r = F.registerSicht(roh, admin);
+  const l = r.zeilen.slice().reverse(), voll = zu.alleZ ? l : l.slice(0, 120), sum = o => summe(KAT, k => o[k]), be = db.get('betrieb');
+  const kor = admin && roh.zeilen.some(x => x.grund === 'Korrektur' && !x.ausgeblendet);
+  const kl = (x, extra) => [x.itw ? 'itw' : '', x.ausgeblendet ? 'aus' : '', extra].filter(Boolean).join(' ');
+  const taten = x => `${x.vermerk ? knopf('vermerk', 'Ändern', x.ids[0], 'still') : (x.ids.length ? knopf('regZeile', 'Ändern', x.ids.join(' '), 'still') : '')}${x.scheine ? knopf('scheinZeile', 'Lieferschein', x.ids.join(' '), 'still') : ''}${admin && x.ids.length ? knopf('regAus', x.ausgeblendet ? 'Einblenden' : 'Ausblenden', x.ids.join(' '), 'still') : ''}`;
+  return `<div class="zeile"><label class="zeile" style="margin-right:auto">Jahr <select id="r_jahr" data-c="jahr" style="width:auto">${jahre().map(x => `<option${x === j ? ' selected' : ''}>${x}</option>`).join('')}</select></label>${knopf('vermerk', 'Vermerk eintragen')}${knopf('korrektur', 'Bestand korrigieren')}${kor ? knopf('regKorrekturAus', 'Korrektur-Zeilen ausblenden') : ''}${knopf('exportRegister', 'CSV', 'csv')}${knopf('exportRegister', 'Bestandsregister als Excel', 'xlsx', 'haupt')}</div>
 ${be?.om && be?.vvvo ? '' : `<p class="warn" style="margin-top:12px">Betriebsname, Standort- und Ohrmarkennummer fehlen noch. Trage sie unter <a href="#einstellungen" style="color:inherit">Einstellungen, Betrieb</a> ein, dann stehen sie im Register.</p>`}
+${admin && r.nAus ? `<p class="hilfe" style="margin-top:12px">${r.nAus === 1 ? '1 Zeile ist' : r.nAus + ' Zeilen sind'} ausgeblendet. Nur-Lesen-Zugänge sehen sie nicht, auch nicht im Excel. Der Bestand in den Ställen bleibt.</p>` : ''}
 <div class="scroll" style="margin:16px 0 24px"><table class="reg"><thead><tr><th>Tierkategorie</th><th class="z">Anfang ${r.anfangDatum.endsWith('01-01') ? '01.01.' : dat(r.anfangDatum).slice(0, 6)}</th><th class="z">Zugänge</th><th class="z">Abgänge</th><th class="z">Stand</th></tr></thead><tbody>${REIHE.map(([k, t]) => `<tr><td>${t}</td><td class="z">${zahl(r.anfang[k])}</td><td class="z">${zahl(r.zu[k])}</td><td class="z">${zahl(r.ab[k])}</td><td class="z"><b>${zahl(r.ende[k])}</b></td></tr>`).join('')}</tbody><tfoot><tr><td>Summen</td><td class="z">${zahl(sum(r.anfang))}</td><td class="z">${zahl(sum(r.zu))}</td><td class="z">${zahl(sum(r.ab))}</td><td class="z">${zahl(sum(r.ende))}</td></tr></tfoot></table></div>
-<div class="scroll"><table class="stack reg"><thead><tr><th>Datum</th><th>Grund</th><th>OM-Nr.</th>${RKT.map(k => `<th class="z">${k}</th>`).join('')}<th>Bemerkungen</th><th></th></tr></thead><tbody>${voll.map(x => x.vermerk ? `<tr class="vm"><td class="voll" colspan="10"><b>${dat(x.datum)}</b> ${esc(x.vermerk)}</td><td>${knopf('vermerk', 'Ändern', x.ids[0], 'still')}</td></tr>` : `<tr${x.itw ? ' class="itw" title="ITW"' : ''}><td class="voll"><b>${dat(x.datum)}</b></td><td class="voll">${esc(x.grund)}</td><td class="voll">${esc(x.om)}</td>${RK.map((k, i) => `<td class="z" data-l="${RKT[i]}">${vz(x.n[k])}</td>`).join('')}<td class="voll">${esc(x.bem).replace(/\n/g, '<br>')}</td><td>${x.ids.length ? knopf('regZeile', 'Ändern', x.ids.join(' '), 'still') : ''}${x.scheine ? knopf('scheinZeile', 'Lieferschein', x.ids.join(' '), 'still') : ''}</td></tr>`).join('') || `<tr><td colspan="11" class="voll">Noch keine Bewegung in ${esc(j)}.</td></tr>`}</tbody></table></div>${l.length > voll.length ? `<div style="margin-top:12px">${knopf('alleZ', `Alle ${l.length} Zeilen zeigen`)}</div>` : ''}`;
+<div class="scroll"><table class="stack reg"><thead><tr><th>Datum</th><th>Grund</th><th>OM-Nr.</th>${RKT.map(k => `<th class="z">${k}</th>`).join('')}<th>Bemerkungen</th><th></th></tr></thead><tbody>${voll.map(x => x.vermerk ? `<tr class="${kl(x, 'vm')}"><td class="voll" colspan="10"><b>${dat(x.datum)}</b> ${esc(x.vermerk)}${x.ausgeblendet ? ' <span class="klein">ausgeblendet</span>' : ''}</td><td>${taten(x)}</td></tr>` : `<tr class="${kl(x)}"${x.itw ? ' title="ITW"' : ''}><td class="voll"><b>${dat(x.datum)}</b></td><td class="voll">${esc(x.grund)}${x.ausgeblendet ? ' <span class="klein">ausgeblendet</span>' : ''}</td><td class="voll">${esc(x.om)}</td>${RK.map((k, i) => `<td class="z" data-l="${RKT[i]}">${vz(x.n[k])}</td>`).join('')}<td class="voll">${esc(x.bem).replace(/\n/g, '<br>')}</td><td>${taten(x)}</td></tr>`).join('') || `<tr><td colspan="11" class="voll">Noch keine Bewegung in ${esc(j)}.</td></tr>`}</tbody></table></div>${l.length > voll.length ? `<div style="margin-top:12px">${knopf('alleZ', `Alle ${l.length} Zeilen zeigen`)}</div>` : ''}`;
 }
 akt.alleZ = () => { zu.alleZ = true; B.zeichne(); };
 akt.jahr = (_, el) => { zu.jahr = el.value; zu.alleZ = false; B.zeichne(); };
+akt.regAus = x => {
+  if (!istAdmin()) return meldung('Nur der Admin kann Zeilen ausblenden.', true);
+  const ids = x.split(' ').filter(i => db.get(i));
+  if (!ids.length) return;
+  const an = ids.every(i => db.get(i).ausgeblendet);
+  const tun = () => { ids.forEach(i => db.put({ id: i, ausgeblendet: !an })); meldung(an ? 'Zeile wieder sichtbar.' : 'Zeile ausgeblendet. Nur-Lesen-Zugänge sehen sie nicht.'); };
+  if (an) tun();
+  else frage('Zeile ausblenden?', 'Nur-Lesen-Zugänge sehen diese Zeile im Bestandsregister dann nicht, auch nicht im Excel. Der Bestand in den Ställen bleibt. Du kannst die Zeile später wieder einblenden.', 'Ausblenden', tun);
+};
+akt.regKorrekturAus = () => {
+  if (!istAdmin()) return meldung('Nur der Admin kann Zeilen ausblenden.', true);
+  const j = zu.jahr || heute().slice(0, 4);
+  const ids = F.registerJahr(j).zeilen.filter(x => x.grund === 'Korrektur' && !x.ausgeblendet).flatMap(x => x.ids);
+  if (!ids.length) return meldung('Keine sichtbaren Korrektur-Zeilen in diesem Jahr.', true);
+  frage('Korrektur-Zeilen ausblenden?', `Die ${ids.length} Korrektur-Zeilen in ${j} verschwinden für Nur-Lesen-Zugänge und im Excel. Der Bestand in den Ställen bleibt. Du kannst jede Zeile später wieder einblenden.`, 'Ausblenden', () => { ids.forEach(i => db.put({ id: i, ausgeblendet: true })); meldung(`${ids.length} Korrektur-Zeilen ausgeblendet.`); });
+};
 // Eine Registerzeile kann mehrere Buchungen des Tages zusammenfassen
 akt.regZeile = x => { const l = x.split(' ').map(i => db.get(i)).filter(Boolean); if (l.length === 1 || (l[0]?.verkauf && l.every(b => b.verkauf === l[0].verkauf))) return akt.buchung(l[0].id); const inhalt = () => `<ul class="liste">${x.split(' ').map(i => db.get(i)).filter(Boolean).map(b => `<li><div><b>${zahl(b.anzahl)} ${esc(katText(b))}</b><div class="klein">${esc([artName(b.art), F.ort(b.von), b.gruppe ? F.gruppenName(b.gruppe, b.katNach || b.kat) : '', b.sauen ? 'ZS ' + b.sauen.map(i => zsName(db.get(i))).join(', ') : ''].filter(Boolean).join(', '))}</div></div>${knopf('buchung', 'Ändern', b.id, 'still')}</li>`).join('')}</ul>`; fenster({ titel: `Buchungen vom ${dat(l[0].datum)}`, inhalt: () => `<div data-live="s">${inhalt()}</div>`, live: () => ({ s: inhalt() }) }); };
 akt.vermerk = id => { const v = db.get(id) || {}; const f = formular({ titel: 'Vermerk im Register', felder: [{ k: 'datum', l: 'Datum', typ: 'datum', wert: v.datum || heute(), pflicht: true }, { k: 'text', l: 'Text', wert: v.text, pflicht: true, hilfe: 'Erscheint als eigene graue Zeile, zum Beispiel für eine ITW-Meldung.' }], extra: v.id ? knopf('_weg', 'Löschen', '', 'gefahr') : '', ok: w => db.put({ id: v.id || neuId('vm'), t: 'vermerk', ...w }) }); if (v.id) $('[data-a=_weg]', f.d).onclick = () => { db.del(v.id); f.zu(); }; };
 const katText = b => b.katNach ? `${b.kat} zu ${b.katNach}` : b.kat;
 akt.exportRegister = art => {
-  const r = F.registerJahr(zu.jahr || heute().slice(0, 4)), name = `Bestandsregister - ${r.jahr}`;
+  const r = F.registerSicht(F.registerJahr(zu.jahr || heute().slice(0, 4)), false), name = `Bestandsregister - ${r.jahr}`;
   if (art === 'csv') return ausgeben(name, [{ name, kopf: ['Datum', 'Grund', 'OM-Nr.', ...RKT, 'Bemerkungen'], zeilen: r.zeilen.map(x => x.vermerk ? [x.datum, x.vermerk] : [x.datum, x.grund, x.om, ...RK.map(k => x.n[k] ?? null), x.bem]) }], 'csv', true);
   const verk = new Set(F.bewegungen().filter(b => b.art === 'Verkauf' && b.datum.startsWith(r.jahr)).map(b => b.partnerId)), p = db.all('partner').filter(x => x.vvvo && (!verk.size || verk.has(x.id)));
   return ausgeben(name, registerMappe({ ...r, betrieb: db.get('betrieb') || {}, abnehmer: p.map(F.partnerText), reihe: REIHE, spalten: RK }), 'mappe', true);

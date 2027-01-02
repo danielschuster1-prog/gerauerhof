@@ -38,7 +38,7 @@ main{padding:18px 16px 36px;padding-left:calc(16px + env(safe-area-inset-left,0p
 .zs{display:inline-block;white-space:nowrap;background:var(--marke);color:var(--markeink);font:700 17px/1 'Barlow Condensed',sans-serif;padding:6px 9px 5px;border-radius:5px 5px 11px 11px;min-width:40px;text-align:center}
 .tat4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0 20px}.tat4 button{min-height:56px}@media(min-width:620px){.tat4{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:480px){.reg:not(.stack) td,.reg:not(.stack) th{padding-inline:3px;font-size:14px}}
-.tat4 .ganz{grid-column:1/-1}.reg td,.reg th{padding-inline:7px}.vm td{background:var(--linie)}
+.tat4 .ganz{grid-column:1/-1}.reg td,.reg th{padding-inline:7px}.vm td{background:var(--linie)}.reg tr.aus td{color:var(--leise);background:var(--rosa2)}
 .zahlen{display:grid;grid-template-columns:repeat(3,1fr);background:var(--rosa);border-radius:9px;padding:14px 6px;gap:12px 0}.zahlen div{padding:0 8px;font-size:13px;line-height:1.2}.zahlen strong{display:block;font:700 clamp(22px,8vw,34px)/1 'Barlow Condensed',sans-serif}@media(min-width:760px){.zahlen{grid-template-columns:repeat(6,1fr)}.zahlen div{padding:0 10px;font-size:14px}}
 .liste{list-style:none;margin:0;padding:0}.liste>li{border-top:1px solid var(--linie);padding:11px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.liste>li>div:not(.zeile){flex:1;min-width:12em}.liste button{flex:none}
 .leer{background:var(--rosa2);border-radius:9px;padding:22px 18px;display:grid;gap:12px;justify-items:start}

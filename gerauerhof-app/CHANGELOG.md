@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- Bestandsregister: Der Admin kann Zeilen ausblenden. Nur-Lesen-Zugänge sehen sie nicht, auch nicht im Excel. Der Bestand in den Ställen bleibt.
+
 ## 1.1.4
 
 - Auf Mast in der FAZ steht im Bestandsregister als eigene Zeile „FAZ n auf Mast“ (nicht wie ein Stallwechsel). Das Registerjahr folgt dem Buchungsdatum.
