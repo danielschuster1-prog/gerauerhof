@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4
+
+- Auf Mast in der FAZ steht im Bestandsregister als eigene Zeile „FAZ n auf Mast“ (nicht wie ein Stallwechsel). Das Registerjahr folgt dem Buchungsdatum.
+
 ## 1.1.3
 
 - Ferkel in der FAZ können auf Mast umgestuft werden, ohne den Stall zu wechseln. Je Gruppe in dem Stall, mit Anzahl.
