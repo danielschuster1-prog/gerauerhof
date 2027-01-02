@@ -235,12 +235,27 @@ export function fach(db) {
         }
       } else if (b.art === 'Korrektur') bem = orte(l);
       const bleibtMast = b.art === 'Typwechsel' && b.katNach === 'Mastschwein' && l.every(x => (x.nach || x.von)?.stall === x.von?.stall);
-      return { datum: b.datum, grund, om, n, bem: [...new Set([bem, ...notiz])].filter(Boolean).join(' / '), ids: l.filter(x => !x.auto).map(x => x.id), auto: l.some(x => x.auto), itw: b.art === 'Verkauf' && !!b.itw, scheine: l.flatMap(x => x.schein || []).length, rang: bleibtMast ? 4 : b.art === 'Geburt' ? 0 : VERLUST.includes(b.art) ? 2 : 1 };
+      const frei = l.filter(x => !x.auto), ids = frei.map(x => x.id);
+      return { datum: b.datum, grund, om, n, bem: [...new Set([bem, ...notiz])].filter(Boolean).join(' / '), ids, auto: l.some(x => x.auto), itw: b.art === 'Verkauf' && !!b.itw, scheine: l.flatMap(x => x.schein || []).length, rang: bleibtMast ? 4 : b.art === 'Geburt' ? 0 : VERLUST.includes(b.art) ? 2 : 1, ausgeblendet: ids.length > 0 && frei.every(x => x.ausgeblendet) };
     });
-    for (const v of all('vermerk')) if (v.datum >= a && v.datum <= e) zeilen.push({ datum: v.datum, vermerk: v.text, ids: [v.id], rang: 3 });
+    for (const v of all('vermerk')) if (v.datum >= a && v.datum <= e) zeilen.push({ datum: v.datum, vermerk: v.text, ids: [v.id], rang: 3, ausgeblendet: !!v.ausgeblendet });
     zeilen.sort((x, y) => x.datum < y.datum ? -1 : x.datum > y.datum ? 1 : x.rang - y.rang);
     return { jahr, zeilen, anfang, zu, ab, ende: Object.fromEntries(KAT.map(k => [k, anfang[k] + zu[k] + ab[k]])), anfangDatum: ersterStand && ersterStand > a ? ersterStand : a };
   });
+  // Ausgeblendete Zeilen: für Nur-Lesen und Excel weg, ihre Zahlen sitzen im Anfangsbestand. Bestand (Ställe) bleibt.
+  const registerSicht = (r, mitAus) => {
+    const nAus = r.zeilen.filter(x => x.ausgeblendet).length;
+    if (mitAus) return { ...r, nAus };
+    const anfang = { ...r.anfang }, zu = { ...r.zu }, ab = { ...r.ab }, zeilen = [];
+    for (const x of r.zeilen) {
+      if (!x.ausgeblendet) { zeilen.push(x); continue; }
+      for (const k of KAT) {
+        const v = x.n?.[k] || 0; if (!v) continue;
+        anfang[k] += v; (v > 0 ? zu : ab)[k] -= v;
+      }
+    }
+    return { ...r, zeilen, anfang, zu, ab, nAus };
+  };
 
   // Zunahme und Futter: von der ersten Wiegung bis zum Verkauf, sonst bis zur letzten Wiegung
   const auswertung = gid => {
@@ -363,5 +378,5 @@ export function fach(db) {
   const wartezeit = (datum, { gruppe, sauId }) => all('gesund').filter(x => x.frei && x.frei >= datum && x.datum <= datum && ((gruppe && x.gruppe === gruppe) || (sauId && x.sauId === sauId))).concat(sauId ? impfungenVon(sauId).filter(x => x.frei && x.frei >= datum && x.datum <= datum) : []);
 
   return { frist, staelle, stallName, ort, gruppen, zyklen, aktuell, sauen, zsSpanne, freieZs, wuerfe, wurf, mitglieder, nachScan, zTermine, ersteAbferkelung, phase, wurfSummen, fgId, saugAbgleich, saugOffen, versetzt, verendet, erledigt, bewertung, baycox, taeglich, ferkelPlan, bimpfPlaene, jimpfPlaene, impfungenVon, bimpfStand, jungStand, schaedlinge,
-    bewegungen, wirkung, bestand, plaetze, gruppenName, ferkelOrt, bestandGruppen, tiergruppen, registerJahr, kurz, partnerText, auswertung, plaene, termine, aufgaben, pachtAufgaben, wartezeit };
+    bewegungen, wirkung, bestand, plaetze, gruppenName, ferkelOrt, bestandGruppen, tiergruppen, registerJahr, registerSicht, kurz, partnerText, auswertung, plaene, termine, aufgaben, pachtAufgaben, wartezeit };
 }
