@@ -3,7 +3,7 @@ Contributors: gerauerhof
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 
 Web-App für Bestand, Sauenplaner, Kalender, Reinigung und Flächen.
 
@@ -34,6 +34,9 @@ Ohne GitHub geht weiter der manuelle Weg: neue ZIP hochladen und „Aktuelle Ver
 Alle Einträge und Dateien liegen in der Datenbank der Website, in Tabellen mit "hof_" im Namen. Beim Deaktivieren oder Löschen des Plugins bleiben sie erhalten. Die Datenbank regelmäßig sichern.
 
 == Changelog ==
+
+= 1.1.3 =
+* Ferkel in der FAZ auf Mast umstufen, ohne den Stall zu wechseln. Je Gruppe in dem Stall, mit Anzahl.
 
 = 1.1.2 =
 * Einstellungen: Behandlungs- und Impfplan Ferkel; tägliche Aufgaben unter Fristen; Stallungen und Buchten unter Betrieb.

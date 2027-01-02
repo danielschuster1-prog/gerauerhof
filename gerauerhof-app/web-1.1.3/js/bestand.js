@@ -26,15 +26,17 @@ const fristKurz = g => { const z = zuGruppe(g); if (!z) return ''; const t = F.z
 const ferkelKarten = () => { const l = F.bestandGruppen(); return l.length ? `<h2 class="abst">Ferkel- und Mastgruppen</h2><ul class="liste" style="margin-top:8px">${l.map(g => `<li><div><b>${esc(g.name)}</b><div class="klein">${zahl(g.n)} Tiere${fristKurz(g.id) ? `. ${fristKurz(g.id)}` : ''}</div></div>${knopf('ferkelgruppe', 'Öffnen', g.key)}</li>`).join('')}</ul>` : ''; };
 akt.ferkelgruppe = key => { const [gid, m] = key.split('|'), kat = m && 'Mastschwein'; const inhalt = () => { const z = zuGruppe(gid), pl = F.plaetze().filter(p => p.gruppe === gid && (!kat || p.kat === kat)), be = db.all('gesund').filter(x => x.gruppe === gid).sort((a, b) => b.datum.localeCompare(a.datum));
   return `${z ? hauptFristen(z, [['abf'], ['abs'], ['faz']]) + ferkelFristen(z) : ''}${be.length ? `<h3 class="abst">Weitere Behandlungen</h3><ul class="liste">${be.map(x => `<li><div><b>${esc(x.art)}</b> ${dat(x.datum)}<div class="klein">${esc([x.anzahl ? x.anzahl + ' Tiere' : '', x.mittel, x.dosis, x.frei ? 'Wartezeit bis ' + dat(x.frei) : '', x.notiz].filter(Boolean).join(', '))}</div></div></li>`).join('')}</ul>` : ''}
-<h3 class="abst">Aufteilung</h3><ul class="liste">${pl.map(p => `<li><div><b>${zahl(p.n)} ${esc(p.kat)}</b><div class="klein">${esc(F.ort(p))}</div></div><div class="zeile" style="justify-content:flex-end">${knopf('umstallen', 'Umstallen', '=' + p.key)}${knopf('abgang', 'Abgang', '=' + p.key)}${knopf('gesundNeu', 'Behandlung', 'pl:' + p.key)}</div></li>`).join('') || '<li><div>Keine Tiere mehr im Bestand.</div></li>'}</ul>`; };
+<h3 class="abst">Aufteilung</h3><ul class="liste">${pl.map(p => `<li><div><b>${zahl(p.n)} ${esc(p.kat)}</b><div class="klein">${esc(F.ort(p))}</div></div>${platzTaten(p)}</li>`).join('') || '<li><div>Keine Tiere mehr im Bestand.</div></li>'}</ul>`; };
   fenster({ titel: F.gruppenName(gid, kat), breit: true, inhalt: () => `<div data-live="s">${inhalt()}</div>`, live: () => ({ s: inhalt() }) }); };
+const fazFerkel = p => p.kat === 'Ferkel bis 30 kg' && db.get(p.stall)?.typ === 'Aufzucht';
+const platzTaten = p => `<div class="zeile" style="justify-content:flex-end">${knopf('umstallen', 'Umstallen', '=' + p.key)}${fazFerkel(p) ? knopf('aufMast', 'Auf Mast', p.key) : ''}${knopf('abgang', 'Abgang', '=' + p.key)}${knopf('gesundNeu', 'Behandlung', 'pl:' + p.key)}</div>`;
 const gruppen = x => { const m = new Map(); for (const p of x.p) { const k = `${p.kat}, ${F.gruppenName(p.gruppe, p.kat)}`; m.set(k, (m.get(k) || 0) + p.n); } for (const s of x.s) { const k = `${s.typ}, ${s.gruppeId ? db.get(s.gruppeId)?.name : beimMetzger(s) ? 'Metzger' : 'Ohne Gruppe'}`; m.set(k, (m.get(k) || 0) + 1); } return [...m].map(([k, n]) => `${zahl(n)} ${k}`); };
 const gruppiert = x => gruppen(x).map(t => `<div class="klein">${esc(t)}</div>`).join('');
 akt.stallAuf = id => {
   const st = db.get(id);
   const inhalt = () => { const { p, s } = inStall(id), rein = db.all('reinigung').filter(r => r.stallId === id && r.stall).sort((a, b) => b.datum.localeCompare(a.datum))[0], buchten = [...new Set([...p.map(x => x.bucht), ...s.map(x => x.bucht || '')])].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
     return `${id ? `<p>${esc(st.typ)}. Letzte Stallreinigung: ${rein ? dat(rein.datum) : 'keine eingetragen'}.</p>${st.typ === 'Abferkeln' && st.afb ? `<p class="klein${s.length > st.afb ? ' schlecht' : ''}">${s.length} von ${st.afb} Abferkelbuchten belegt</p>` : ''}${st.material ? `<p class="klein">Beschäftigung: ${esc(st.material)}</p>` : ''}` : ''}${buchten.map(bu => { const sg = new Map(); for (const x of s.filter(x => (x.bucht || '') === bu)) { const k = x.gruppeId ? db.get(x.gruppeId)?.name : beimMetzger(x) ? 'Metzger' : 'Ohne Gruppe'; sg.has(k) ? sg.get(k).push(x) : sg.set(k, [x]); }
-      return `${bu || buchten.length > 1 ? `<h3 class="abst">${esc(bu || 'Ohne Bucht')}</h3>` : ''}<ul class="liste">${p.filter(x => x.bucht === bu).map(x => `<li><div><b>${zahl(x.n)} ${esc(x.kat)}</b><button type="button" class="still klein" style="padding:4px 0;text-align:left" data-a="ferkelgruppe" data-x="${esc(x.gruppe + (x.kat === 'Mastschwein' ? '|M' : ''))}">${esc(F.gruppenName(x.gruppe, x.kat))}</button>${fristKurz(x.gruppe) ? `<div class="klein">${fristKurz(x.gruppe)}</div>` : ''}</div><div class="zeile" style="justify-content:flex-end">${knopf('umstallen', 'Umstallen', '=' + x.key)}${knopf('abgang', 'Abgang', '=' + x.key)}${knopf('gesundNeu', 'Behandlung', 'pl:' + x.key)}</div></li>`).join('')}${[...sg].map(([k, l]) => `<li><div><b>${l.length} Sauen, ${esc(k)}</b><div class="chips" style="margin-top:7px">${l.sort(nachZs).map(x => `<button type="button" class="zs" data-a="sau" data-x="${esc(x.id)}">${esc(zsName(x))}</button>`).join('')}</div></div>${l[0].gruppeId ? knopf('umstallen', 'Sauen umstallen', 'gr:' + l[0].gruppeId) : ''}</li>`).join('')}</ul>`; }).join('') || '<p class="klein" style="margin-top:12px">Der Stall ist leer.</p>'}
+      return `${bu || buchten.length > 1 ? `<h3 class="abst">${esc(bu || 'Ohne Bucht')}</h3>` : ''}<ul class="liste">${p.filter(x => x.bucht === bu).map(x => `<li><div><b>${zahl(x.n)} ${esc(x.kat)}</b><button type="button" class="still klein" style="padding:4px 0;text-align:left" data-a="ferkelgruppe" data-x="${esc(x.gruppe + (x.kat === 'Mastschwein' ? '|M' : ''))}">${esc(F.gruppenName(x.gruppe, x.kat))}</button>${fristKurz(x.gruppe) ? `<div class="klein">${fristKurz(x.gruppe)}</div>` : ''}</div>${platzTaten(x)}</li>`).join('')}${[...sg].map(([k, l]) => `<li><div><b>${l.length} Sauen, ${esc(k)}</b><div class="chips" style="margin-top:7px">${l.sort(nachZs).map(x => `<button type="button" class="zs" data-a="sau" data-x="${esc(x.id)}">${esc(zsName(x))}</button>`).join('')}</div></div>${l[0].gruppeId ? knopf('umstallen', 'Sauen umstallen', 'gr:' + l[0].gruppeId) : ''}</li>`).join('')}</ul>`; }).join('') || '<p class="klein" style="margin-top:12px">Der Stall ist leer.</p>'}
 ${id ? `<div class="zeile" style="margin-top:14px">${knopf('reinigen', 'Reinigung eintragen', id)}</div>` : ''}`; };
   fenster({ titel: id ? `Stall ${st.nr} ${st.name}` : 'Ohne Stall', inhalt: () => `<div data-live="s">${inhalt()}</div>`, live: () => ({ s: inhalt() }) });
 };
@@ -85,6 +87,28 @@ akt.verlust = () => { const pl = F.plaetze().filter(p => p.n > 0); formular({ ti
 // Sauengruppen mit ihrem jetzigen Stall
 const gruppenOpt = () => F.gruppen().map(g => { const l = F.sauen().filter(s => s.gruppeId === g.id), st = [...new Set(l.map(s => F.stallName(s.stallId)))]; return l.length && ['gr:' + g.id, `Ganze Gruppe: ${g.name} (${l.length} ZS, jetzt ${st.join(' und ')})`]; }).filter(Boolean);
 const inMast = w => db.get(w.stall)?.typ === 'Mast' && platz(w.platz)?.kat === 'Ferkel bis 30 kg';
+akt.aufMast = key => {
+  const p0 = platz(key);
+  if (!p0 || !fazFerkel(p0)) return meldung('Nur Ferkel in der FAZ.', true);
+  formular({
+    titel: 'Auf Mast umstufen',
+    felder: [
+      { k: 'i', typ: 'info', l: `${zahl(p0.n)} ${p0.kat}, ${F.gruppenName(p0.gruppe, p0.kat)} in ${F.ort(p0)}. Die Tiere bleiben in der FAZ. Nur die Kategorie wechselt auf Mastschwein.` },
+      { k: 'anzahl', l: 'Anzahl', typ: 'zahl', ganz: true, min: 1, pflicht: true, wert: p0.n },
+      { k: 'datum', l: 'Datum', typ: 'datum', wert: heute(), pflicht: true, vergangen: true },
+      { k: 'notiz', l: 'Bemerkung' },
+    ],
+    knopf: 'Umstufen',
+    hinweis: w => w.anzahl && w.anzahl < p0.n ? `${zahl(w.anzahl)} werden Mast, ${zahl(p0.n - w.anzahl)} bleiben Ferkel.` : (w.anzahl === p0.n ? 'Die ganze Gruppe in diesem Stall wird Mast und bleibt in der FAZ.' : ''),
+    ok: w => {
+      const p = platz(key);
+      pruefe(p, w.anzahl);
+      if (!fazFerkel(p)) throw new Error('Nur Ferkel in der FAZ.');
+      A.aufMast({ platz: p, anzahl: w.anzahl, datum: w.datum, notiz: w.notiz || '' });
+      meldung('Auf Mast umgestuft.');
+    },
+  });
+};
 akt.umstallen = x => { const o = platzOpt(), vor = x?.startsWith('gr:') ? x : vorPlatz(x), istGr = w => !!w.platz?.startsWith('gr:'), gez = w => w.platz !== 'sau' && !istGr(w); formular({ titel: 'Umstallen oder Kategorie wechseln', felder: [{ k: 'platz', l: 'Welche Tiere', typ: 'wahl', wert: vor, opt: [...gruppenOpt(), ['sau', 'Einzelne Sauen, Jungsauen oder Eber nach Nummer'], ...o] }, { k: 'ids', l: 'Nummern', typ: 'sauen', opt: F.sauen(), zeig: w => w.platz === 'sau', pflicht: true }, { k: 'anzahl', l: 'Anzahl', typ: 'zahl', ganz: true, min: 1, pflicht: true, zeig: gez, wert: platz(vor)?.n }, { k: 'stall', l: 'Neuer Stall', typ: 'wahl', opt: stallOpt(), pflicht: true }, buchtFeld(),
   { k: 'katNach', l: 'Kategorie danach', typ: 'wahl', opt: [['', 'bleibt gleich'], ...GEZ.map(k => [k, k])], zeig: w => gez(w) && !inMast(w) }, { k: 'gruppeNach', l: 'Gruppe danach', typ: 'wahl', opt: [['', 'bleibt gleich'], ...F.tiergruppen().filter(g => g.n).map(g => [g.id, g.name])], zeig: gez }, { k: 'datum', l: 'Datum', typ: 'datum', wert: heute(), pflicht: true, vergangen: true }, { k: 'gewicht', l: 'Gesamtgewicht in kg', typ: 'zahl', zeig: gez }, { k: 'notiz', l: 'Bemerkung' }],
   hinweis: w => istGr(w) ? `Alle ${F.sauen().filter(s => s.gruppeId === w.platz.slice(3)).length} Sauen der Gruppe ziehen um.` : mittel(w) + (inMast(w) ? 'Im Maststall werden die Ferkel zu Mastschweinen. Das wird automatisch ins Bestandsregister eingetragen.' : ''),

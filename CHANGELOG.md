@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- Ferkel in der FAZ können auf Mast umgestuft werden, ohne den Stall zu wechseln. Je Gruppe in dem Stall, mit Anzahl.
+
 ## 1.1.2
 
 - Einstellungen: Behandlungs- und Impfplan Ferkel; tägliche Aufgaben unter Fristen; Stallungen und Buchten unter Betrieb.
